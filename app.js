@@ -12,10 +12,10 @@ const num=(x,d,max)=>Number.isInteger(+x)&&+x>=0&&+x<=max?+x:d;
 function loadRoute(){
  stop();
  const [target,...args]=location.hash.slice(1).split('/');
- view=['library','review','overview'].includes(target)?target:'lab';
+ view=['library','review','overview','stack','start','ops'].includes(target)?target:'lab';
  const [s,o,n,p]=target==='lab'&&args.length?args:(state.last||[]);
  scene=num(s,0,5);opt=num(o,0,catalog[scene].choices.length-1);nights=scene===0?num(n,2,8):2;pos=num(p,0,24);
- showCode=false; render();scrollTo(0,0)
+ showCode=false; render(args);scrollTo(0,0)
 }
 window.addEventListener('hashchange',loadRoute);
 function locate(s,o=0,n=2,p=0){
@@ -24,10 +24,13 @@ function locate(s,o=0,n=2,p=0){
 }
 function header(){
  $('lex').innerHTML=icon('book')+'术语手册';
- $('nav').innerHTML=[['lab','流程课堂'],['overview','全景图'],['library','课程目录'],['review','我的学习']].map(([u,t])=>`<a href="#${u}" ${view===u?'aria-current="page"':''}>${t}</a>`).join('')
+ $('nav').innerHTML=[['start','零基础导学'],['lab','流程课堂'],['overview','全景图'],['stack','中间件'],['ops','监控实战'],['library','课程目录'],['review','我的学习']].map(([u,t])=>`<a href="#${u}" ${view===u?'aria-current="page"':''}>${t}</a>`).join('')
 }
-function render(){
+function render(args=[]){
  header();
+ if(view==='start')return starter();
+ if(view==='stack')return openTopics(args[0]);
+ if(view==='ops')return setupDesk(args);
  if(view==='overview')return overview();
  if(view==='library')return library();
  if(view==='review')return review();
@@ -38,10 +41,11 @@ function render(){
  </aside><section class="stage">
  <div class="smallNav"><select aria-label="选择场景" onchange="locate(+this.value)">${catalog.map((l,i)=>`<option ${i===scene?'selected':''} value="${i}">${l.label}</option>`).join('')}</select>${btn(icon('copy')+'学习位置','copyURL()','link')}</div>
  <div class="titleBlock"><div><div class="eyebrow">场景 ${pad(scene+1)} / 06　 ·　 ${lesson.label}</div><h1>${lesson.title}</h1><p>${lesson.sub}</p></div>${btn(icon('copy')+'复制学习位置','copyURL()','copylink')}</div>
+ <div class="onramp"><a href="#start">${icon('book')}第一次学？从这里开始</a><a href="#ops/grafana">${icon('pulse')}体验 Grafana 看板</a></div>
  <div class="board card"><div class="options" id="options"></div><div class="map" id="map"></div>
  <div id="playbar"></div></div>
  <article class="card" id="explain" aria-live="polite"></article>
- <section class="card lower" id="recall"></section>
+ ${labLinks()}<section class="card lower" id="recall"></section>
  <section class="card lower"><h2>接下来可以学什么</h2><p>看懂流程后，先选一节最想弄明白的课。</p><div class="related">${[lesson.full,lesson.redis].map((a,k)=>a.map(i=>linkDay(k,i)).join('')).join('')}</div></section>
  <div class="foot">浏览器教学模拟 · 无真实订单或支付 · <a href="#review">管理本机进度</a></div>
  </section></div>`;
@@ -59,7 +63,7 @@ function stepView(){
  state.last=[scene,opt,nights,pos];
  if(end)state['seen'+scene]=true;
  save();
- try{history.replaceState(null,'',url())}catch{}
+ try{if(location.hash!==url())history.replaceState(null,'',url())}catch{}
  const currentNode=now.node,from=prev?.node??currentNode;
  $('map').innerHTML=`<div class="nodes">${lesson.nodes.map(([pic,t,work],i)=>{
   const first=steps.findIndex(k=>k.node===i),used=steps.slice(0,pos).some(k=>k.node===i);
@@ -126,15 +130,16 @@ function dict(term){
 function listTerms(t){$('termsList').innerHTML=Object.entries(glossary).filter(r=>r.join('').toLowerCase().includes(t.trim().toLowerCase())).map(([k,v])=>'<details><summary>'+h(k)+'</summary><p>'+h(v)+'</p></details>').join('')||'换一个关键词试试。'}
 async function copyURL(){
  if(timer){stop();stepView()}
- const v=location.href.split('#')[0]+url();
+ const v=location.href.split('#')[0]+(view==='ops'?opsURL():view==='stack'?'#stack/'+topics[selectedTopic].id:url());
  let msg='把下面的网址复制到另一台设备，打开就能回到这一步。';
  if(location.protocol==='file:')msg='这是离线文件。跨设备请打开网页版，再复制学习位置。';
  else try{await navigator.clipboard.writeText(v);msg='已复制网址。在另一台设备上打开，就会回到这一步。'}catch{}
- popup('继续刚才的步骤','<p>'+msg+'</p><input aria-label="当前位置" readonly onclick="this.select()" value="'+h(v)+'"><p>只包含场景、条件和步骤。笔记与答题记录可以在“我的学习”里备份。</p>')
+ popup('继续刚才的步骤','<p>'+msg+'</p><input aria-label="当前位置" readonly onclick="this.select()" value="'+h(v)+'"><p>链接只保留课堂位置和看板筛选条件。手改的查询请另存到笔记。学习记录可在“我的学习”里备份。</p>')
 }
 function linkDay(k,i){return `<a class="day" href="${k?'redis':'full'}.html?day=${i}"><small>${k?'Redis':'全栈'} · 第 ${i} 天</small>${h(allDays[k][i-1])}</a>`}
 function library(){
  $('app').innerHTML=`<div class="inside"><div class="eyebrow">学习路线</div><h1>先走一趟，再读代码</h1><p>第一次来，建议先试“查房价”。每节课开头都能回到对应的流程图。</p>
+ <div class="row"><a class="primary" href="#start">七站零基础导学</a><a href="#overview">打开全景图</a></div>${extensions()}
  <div class="related">${catalog.map((l,i)=>btn(icon(l.icon)+l.label,'locate('+i+')')).join('')}</div>${allDays.map((a,k)=>`<section class="card lower"><div class="row between"><h2>${k?'Redis 源码 · 7 天':'AI 全栈 · 30 天'}</h2><a class="primary" href="${k?'redis':'full'}.html">继续课堂</a></div>
  <p>${k?'先学全栈第 16 天的缓存场景，再跟进 Redis 内部。':'从变量开始，到第 8 天再跨文件。网页可做互动题，真正运行 Java 工程需要电脑上的配套项目。'}</p>
  <div class="related">${a.map((_,i)=>linkDay(k,i+1)).join('')}</div></section>`).join('')}</div>`
@@ -142,7 +147,7 @@ function library(){
 function review(){
  $('app').innerHTML=`<div class="inside"><div class="eyebrow">学习记录</div><h1>我的学习</h1><p>在同一个浏览器里自动保存。换手机或电脑前，可用备份带走三部分进度和笔记。</p>
  <div class="totals">${['流程答对','全栈完成','Redis 完成'].map((t,i)=>'<div class="card"><small>'+t+'</small><b>'+(i?Object.values(read(keys[i]).done||{}).filter(Boolean).length:catalog.filter((l,n)=>passed(n)).length)+' / '+[6,30,7][i]+'</b></div>').join('')}</div>
- <section class="card lower"><div class="row between"><h2>场景复习</h2><a href="#lab" class="primary">继续学习</a></div>
+ ${myExtras()}<section class="card lower"><div class="row between"><h2>场景复习</h2><a href="#lab" class="primary">继续学习</a></div>
  ${catalog.map((l,i)=>`<details><summary>${l.label}　<small>${passed(i)?'已答对':state['seen'+i]?'待练习':'继续跟读'}</small></summary><p class="note">${h(state['note'+i]||'还没有写复述笔记。')}</p>${btn('重走流程','locate('+i+')')}</details>`).join('')}
  </section><section class="card lower"><h2>换设备学习</h2><p>只想接着看，用流程页的“复制学习位置”。还想保留笔记和课堂进度，就下载备份并在另一台设备导入。这里也兼容原来两套离线课堂各自导出的进度文件。</p>
  <div class="row">${btn('下载全部进度','backup()','primary')}<label class="upload">导入学习记录<input type="file" accept=".json" onchange="restore(this)"></label></div><p id="message" role="status"></p><small>进度不会自动上传。文件包含你写的笔记，请妥善保管。</small></section></div>`
