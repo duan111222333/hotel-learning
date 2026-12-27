@@ -31,13 +31,14 @@ function filterRow(){
  ${panelSelect('每个点看多久',[1,3,5,10].map(m=>[m,'近 '+m+' 分钟']),w,"deskSet('w',+this.value)")}
  </div>`
 }
-function drawDesk(){
+const opsTabOrder=[5,0,1,2,3,4];
+function drawDesk(useTemplate=false){
  try{if(location.hash!==opsURL())history.replaceState(null,'',opsURL())}catch{}
  const {tab}=desk;
  $('app').innerHTML=`<div class="desk"><div class="row between"><div><div class="eyebrow">松风小院 · 模拟值班室</div><h1>流量与排障实战</h1></div>${btn(icon('copy')+'复制当前看板','copyURL()','link')}</div>
  <p>从图表发现变化，用查询缩小范围，再拿一条请求核对。以下是 30 分钟的可重复教学数据，和原课发布表是两组独立案例。</p>
- <div class="opsTabs">${[5,0,1,2,3,4].map(i=>`<a class="${i===tab?'on':''}" href="${opsURL(i)}">${modeText[i]}</a>`).join('')}</div>
- ${tab<4?filterRow():''}<div id="opsBody">${[board,queryPanel,logPanel,alarmPanel,exams,setupMenu][tab]()}</div></div>`;
+ <div class="opsTabs">${opsTabOrder.map(i=>`<a class="${i===tab?'on':''}" href="${opsURL(i)}">${modeText[i]}</a>`).join('')}</div>
+ ${tab<4?filterRow():''}<div id="opsBody">${[board,queryPanel,logPanel,alarmPanel,exams,setupMenu][tab](useTemplate)}</div></div>`;
  if(tab===1)runMetric();
  if(tab===2)listEvents();
  if(tab===5)paintConnect();
@@ -89,7 +90,7 @@ function board(){
  ${detail('P95 是怎么从桶里估出来的？',histTable(a))}
  ${detail('网页的数字和真实服务有什么区别？',`<p>这里每分钟有一份模拟增量，按完整分钟汇总，10:11 到 10:20 的点受事件影响，最早的窗口还会用到 10:00 之前的样本。请求分成成功和 5xx 两类。表中一次请求指一次接口调用，带宽看字节/秒，独立访客需要其他统计。</p><p>实际请求要先埋点。Spring Boot 可以通过 Micrometer 和 Actuator 暴露指标，Prometheus 配好采集目标后才能查询。指标名和标签以团队环境为准。${resource('Spring Boot 指标','https://docs.spring.io/spring-boot/reference/actuator/metrics.html')} · ${resource('Grafana 变量','https://grafana.com/docs/grafana/latest/visualizations/dashboards/variables/')}</p>`)}
  ${challenge('screening','旧版 900 次错 0 次，新版 100 次错 8 次，整体错误率是多少？',['4%','0.8%','8%'],1,'合并后共 1000 次请求，失败 8 次。新版单独看才是 8%。')}${topicNote('screening','整体很平稳时，我还会看哪条曲线？')}`)}
- ${nextLesson(opsURL(1),'下一站 · 动手查流量')}`
+ ${nextLesson('#ops/query/'+[i,r,-1,t,w,0,desk.limit,desk.hold,'version'].join('/'),'下一站 · 按版本查流量')}`
 }
 function histTable(a){
  const n=a.total*.95,k=a.hist.findIndex(v=>v>=n);

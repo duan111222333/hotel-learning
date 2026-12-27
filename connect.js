@@ -20,9 +20,11 @@ function setupMenu(){
  <p><b>每 15 秒抄一次表，为什么图上看 1 分钟？</b>前者是采集频率，后者是计算平均速度时回看的时长。想象 10:17 到 10:18 的读数依次是 20000、21500、23000、24500、26000。课堂用首尾差帮你心算。实际的 rate 会使用窗口内的样本，处理计数器重置，并向窗口边界估算。窗口内至少要有两个可用样本。</p>
  <p>up 是 Prometheus 为采集目标生成的指标。一次采集成功能证明这次读到了监控端点，不能证明所有业务接口都健康。上面模拟的是一个已配置的目标，未配置目标时也可能连 up 序列都不存在。</p>
  <p>后续查询课中的 hotel_http_requests_total 是为了方便练习自定义的名字。真实项目先检查实际暴露的指标名、单位和标签。</p>
+ <div class="localLesson">${detail('用本机 Java 工程跟一次真实采集',localMetricsLesson())}</div>
  <div class="row">${resource('Spring Boot 监控端点','https://docs.spring.io/spring-boot/reference/actuator/endpoints.html')}${resource('Prometheus 配置','https://prometheus.io/docs/prometheus/latest/configuration/configuration/')}</div>
  ${challenge('collect','采集目标 up 为 1，但某个面板没有曲线。能断定没人访问吗？',['不能，先看指标名、数据源、标签和时间范围','能，采集成功说明没流量','必须先重启服务'],0,'up 为 1 只反映该目标上次抓取成功。没有匹配序列和匹配到了数值 0 是两件事。')}${topicNote('collect','实际没有数据时，我打算先检查什么？')}`)}
- ${nextLesson(opsURL(0),'下一站 · 看懂图表')}`
+ <p>下一站会切换到另一批模拟数据。你将调查 10:18 前一分钟里的 6000 次查价，平均每秒 100 次。</p>
+ ${nextLesson('#ops/grafana','进入新版查价案例')}`
 }
 function loadTrouble(j){desk.fault=j;desk.mask=[1,2,4,8,0,15][j];drawDesk()}
 function toggleFault(i,v){desk.mask=(desk.mask&~(1<<i))|(v<<i);paintConnect()}

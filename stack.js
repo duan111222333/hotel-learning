@@ -42,6 +42,7 @@ function openTopics(id){
  ${blockBox('先猜结果，再拖动试试',`<div class="experiment"><label class="row between" for="adjust"><b>${lab}</b><output id="labValue"></output></label>
  <input id="adjust" type="range" min="${min}" max="${max}" step="${step}" value="${init}" oninput="labAnswer(+this.value)"><div class="row between"><small>${min}</small>${btn('恢复初始值',"$('adjust').value="+init+";labAnswer("+init+")",'link')}<small>${max}</small></div><div id="labAnswer" aria-live="polite"></div></div><small>课堂按给定假设演算，结果不代表真实服务容量。</small>`)}
  ${blockBox('读一小段，找一个判断',preBox(a.code)+'<p>'+a.readTip+'</p><div class="challenge"><b>容易踩的坑　</b>'+a.trap+'</div><div class="row"><a href="#lab/'+a.scene+'/0/2/0">回到业务流程</a><a href="full.html?day='+a.day+'">全栈第 '+a.day+' 天</a>'+resource('查原始资料',a.doc)+(a.go?'<a class="primary" href="'+a.go+'">配套实验</a>':'')+'</div>')}
+ ${a.id==='kafka'?partitionExercise():''}
  ${blockBox('',challenge(a.id,...a.test)+topicNote(a.id,'谁调用它？它慢了会影响哪一步？怎样验证？'))}
  ${next?nextLesson('#stack/'+next.id,'下一节 · '+next.name):nextLesson('#ops/case','综合排障挑战')}
  </div></div>`;
@@ -62,6 +63,20 @@ function drawTopics(){
 function labAnswer(n){
  const [out,why]=topics[selectedTopic].exercise[5](n);
  $('labValue').textContent=fmt(n);$('labAnswer').innerHTML='<b>'+h(out)+'</b><p>'+h(why)+'</p>'
+}
+function partitionExercise() {
+ return detail('订单 r1 的短信还在等，先查哪个分区？',
+   '<p>r1 的通知在分区 2。用末端位置减去已提交位置，算出每个分区落后多少个位置，这个差叫 Lag。</p>'+
+   preBox('分区     末端位置    已提交位置\n 0          820         815\n 1          758         752\n 2         1000         301\n 3          957         955')+
+   panelSelect('先看哪个分区？',[['','选择分区'],...ix(['分区 0','分区 1','分区 2','分区 3'])],'','checkPartition(this.value)')+
+   '<p id="lagResult" role="status"></p>');
+}
+function checkPartition(value) {
+ if(!value){$('lagResult').textContent='';return}
+ const gaps=[5,6,699,2];
+ $('lagResult').textContent=value==='2'
+   ?'分区 2 落后 699 个位置。先查这个分区的发送速度和重试次数，再看消息是否集中到这里。'
+   :'这个分区只落后 '+gaps[Number(value)]+' 个位置。比较另外三行的差值。';
 }
 function labLinks(){
  const options=[['gateway','mysql','prom'],['transaction','pool','threads'],['cache','prom','grafana'],['queue','kafka','ack'],['vector','evals','search'],['release','grafana','traces']][scene];

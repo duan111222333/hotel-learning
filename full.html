@@ -51,7 +51,7 @@ body{background:#f5f7f5}header{box-shadow:0 1px 5px #13393103}.bar{min-height:76
 
 </style>
 <style>.hubtop{display:flex;align-items:center;gap:22px;padding:10px max(12px,calc((100% - 1200px)/2));background:#183465}.hubtop a{color:white;font:600 14px/1.6 'Microsoft YaHei',sans-serif;text-decoration:none}.hubtop a:first-child{margin-right:auto}.guideNow{font-size:15px;line-height:1.7;background:#e8f1ff;color:#213c69;border-left:4px solid #5284ee;border-radius:9px;margin:0 0 16px;padding:13px 16px}.guideNow a{color:#1a54ba;display:inline-block;margin-left:9px}.guideNow summary{font-size:15px;cursor:pointer}.guideNow p{margin:8px 0 2px} @media(max-width:600px){.hubtop{gap:13px}.hubtop a{font-size:13px}}</style></head>
-<body><div class="hubtop"><a href="./index.html">住一晚 · 流程课堂</a><a href="./index.html#library">课程目录</a><a href="./index.html#review">我的学习</a></div>
+<body><div class="hubtop"><a href="./index.html">返回主课</a><a href="./index.html#library">课程目录</a><a href="./index.html#review">我的学习</a></div>
 <header><div class="frame bar">
 <div class="logo"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="1" y="1" width="46" height="46" rx="13" fill="#0a6255"/><path d="M11 36h26M15 35V13h18v22M21 36v-8h6v8M20 19h2m4 0h2m-8 4h2m4 0h2" stroke="#faf8ef" stroke-width="2.3" fill="none" stroke-linecap="round"/><path d="M24 6v5m-2.5-2.5h5" stroke="#ffcf7e" stroke-width="2"/></svg><div><strong>住一晚</strong><div class="small">AI 全栈互动课堂 · 30 天</div></div></div>
 <nav class="nav" aria-label="主导航" id="tabs"></nav>
@@ -82,6 +82,7 @@ const group=()=>groups.find(([a,b])=>d>=a&&d<=b);
 const keys=['done','notes','miss','answers','passed','attempts','draft','choices','blindNotes','blindScore','criteria','sections','first','scores'];
 function clean(o){
  const out={day:Number.isInteger(o?.day)&&o.day>=1&&o.day<=30?o.day:1};
+ if(Number.isFinite(o?.studyTime))out.studyTime=o.studyTime;
  for(const key of keys){
    out[key]={};
    for(const [name,v] of Object.entries(o?.[key]||{})){
@@ -182,7 +183,30 @@ function question(){
  let [q,...arr]=lessons[d-1][3].split('｜');
  return `<h3>${esc(q)}</h3><div class="choices">${[0,1,2].map(i=>{let n=(i+d+Math.floor(d/3))%3;return `<button class="option" data-n="${n}" onclick="choose(${n})"><span>${'ABC'[i]}</span> ${esc(arr[n])}</button>`}).join('')}</div><div role="status" id="choiceFeedback"></div>`
 }
-function mark(){db.done[d]=!db.done[d];db.sections[d]=db.done[d]?0:stage;menu();$('mark').textContent=db.done[d]?'✓ 已完成 · 撤销':'标记本日完成'}
+function labPassed(){
+ return db.criteria['lab'+d] && (d!==1 || db.criteria.priceCases===papers[1][3].length)
+}
+function completionStatus(){
+ const pending=[];
+ if(papers[d] && !labPassed())pending.push('请在动手实验中运行并通过全部用例。');
+ if(d<30 && ![0,1,2].every(i=>db.criteria[d+'-'+i]))pending.push('请先核对上面的三条自评。');
+ if(d===30){
+  const scores=Array.from({length:5},(_,i)=>Number(db.scores[i])||0);
+  if(scores.reduce((sum,x)=>sum+x,0)<8 || scores.slice(0,3).includes(0))pending.push('请完成交付自评，达到 8 分且前三项各有得分。');
+ }
+ return pending.join(' ')
+}
+function mark(){
+ const message=completionStatus();
+ if(!db.done[d] && message){
+  $('completionMsg').textContent=message;
+  return;
+ }
+ db.done[d]=!db.done[d];
+ menu();
+ $('mark').textContent=db.done[d]?'✓ 已完成 · 撤销':'标记本日完成';
+ $('completionMsg').textContent=db.done[d]?'已记入学习记录。':'已撤销本日完成标记。'
+}
 function review(){db.miss[d]=!db.miss[d];menu();$('review').textContent=db.miss[d]?'已复练，移出错题':'加入错题'}
 function trace(change){
  const t=traces[d]||null,parts=lessons[d-1][4].split(';'),end=t?t.length-1:parts.length;
@@ -316,7 +340,11 @@ function miniJava(src,bindings={}){
 }
 const stock6=new Map([['A',1],['B',0],['D',3]]);
 const papers={
- 1:['main 中的四行','把价格改成 280、晚数改成 3，整单再加 40 元清洁费，只打印一次最终金额。',days[0][4],[[[],880]],'int price = 280;\nint nights = 3;\nint total = price * nights;\ntotal = total + 40;\nSystem.out.println(total);'],
+ 1:['计算并打印整单金额',
+   '课堂已提供 price（单价）、nights（晚数）和 fee（整单清洁费），单位为元。第一组是 280、3、40。修改下面的计算，每笔订单只加一次清洁费，最后只打印一次。运行时会换四组输入。',
+   'int total = price * nights;\n// 在这里加上整单清洁费\nSystem.out.println(total);',
+   [[[280,3,40],880],[[320,2,0],640],[[280,1,25],305],[[450,3,60],1410]],
+   'int total = price * nights;\ntotal = total + fee;\nSystem.out.println(total);'],
  2:['int payable(int nights)','每晚 200 元，满 3 晚整单减 50。返回应付金额。','int total = 200 * nights;\n// 在这里加上满减判断\nreturn total;',[[[2],400],[[3],550],[[4],750]],'int total = 200 * nights;\nif (nights >= 3) total = total - 50;\nreturn total;'],
  3:['int quote(int price, int nights)','单价、晚数必须为正，最多 7 晚。不合规返回 -1，其余返回乘积。','// 先处理不合规的情况\nreturn price * nights;',[[[180,2],360],[[0,2],-1],[[80,0],-1],[[80,-1],-1],[[80,7],560],[[80,8],-1]],'if (price <= 0 || nights <= 0 || nights > 7) return -1;\nreturn price * nights;'],
  4:['int sum(int[] prices)','算出每晚价格的总和。空数组返回 0。','int total = 0;\n// 用 for 把每晚价格加进来\nreturn total;',[[[[]],0],[[[100]],100],[[[90,100,70]],260]],'int total = 0;\nfor (int i = 0; i < prices.length; i++) {\n    total += prices[i];\n}\nreturn total;'],
@@ -330,7 +358,10 @@ for(const n of [28,29,30]){
  papers[n]=['int bill(String id, int price, int nights)','独立提炼出试算规则，金额用分。晚数不在 1～7 时本练习用 -1 代表错误。A 满 3 晚减 5000 分。'+(n===30?'新增 B 满 2 晚减 3000 分。':'其他房型原价。')+'每单只减一次。',n===29?'if (nights < 1 || nights > 7) return -1;\nint total = price * nights;\nif (nights > 3) total -= 50;\nreturn total;':n===30?papers[28][4]:'int total = price * nights;\nreturn total;',inputs.map(([id,t])=>{let p=({A:32000,B:45000,C:28000})[id];return [[id,p,t],t<1||t>7?-1:p*t-(id==='A'&&t>=3?5000:id==='B'&&t>=2&&n===30?3000:0)]}),answer]
 }
 function testMini(n,src){
- let names=[[],[],['nights'],['price','nights'],['prices'],['left','rooms'],['ids'],['price','nights']][n]||['id','price','nights'];
+ if(n===1 && /\b(?:int|var)\s+(price|nights|fee)\b/.test(src)){
+  throw Error('这版练习会替你传入 price、nights 和 fee。删掉它们的声明，保留计算和打印。旧草稿里的固定清洁费改用 fee。')
+ }
+ let names=[[],['price','nights','fee'],['nights'],['price','nights'],['prices'],['left','rooms'],['ids'],['price','nights']][n]||['id','price','nights'];
  return papers[n][3].map(([args,expected])=>{
   let env=Object.fromEntries(names.map((k,i)=>[k,args[i]]));if(n===6)env.stock=stock6;
   let r=miniJava(src,env),actual=n===1?r.output.length===1?r.output[0]:r.output.join(', '):r.value;
@@ -340,30 +371,53 @@ function testMini(n,src){
 }
 
 function editor(body,n=d,rows=7){
- return `<textarea class="editor" rows="${rows}" spellcheck="false" aria-label="练习代码" id="editor" maxlength="3500" oninput="db.draft[${n}]=this.value;save()">${esc(db.draft[n]??body)}</textarea>`
+ return `<textarea class="editor" rows="${rows}" spellcheck="false" aria-label="练习代码" id="editor" maxlength="3500" oninput="db.draft[${n}]=this.value;invalidateLab(${n});save()">${esc(db.draft[n]??body)}</textarea>`
 }
 function replaceDraft(text){
  const current=$('editor').value;
  if(current!==text&&current.trim()&&!confirm('把编辑区换为所选示例？当前草稿会被替换。'))return;
- $('editor').value=text;db.draft[d]=text;save();$('result').innerHTML=''
+ $('editor').value=text;db.draft[d]=text;invalidateLab(d);save();$('result').innerHTML=''
 }
 function exportJava(){
- if(d===1){let t=files['D01.java'][1].split('\n');download([...t.slice(0,3),...$('editor').value.split('\n').map(l=>'        '+l),...t.slice(-2)].join('\n'),'D01.java');return}
+ if(d===1){
+  const body=$('editor').value;
+  try{testMini(1,body)}catch(error){$('result').textContent=error.message;return}
+  const lines=[
+    'public class D01 {',
+    '    public static void main(String[] args) {',
+    '        int price = 280;',
+    '        int nights = 3;',
+    '        int fee = 40;',
+    ...body.split('\n').map(line=>'        '+line),
+    '    }','}'
+  ];
+  download(lines.join('\n'),'D01.java');
+  return
+ }
  let n=1;
  const content=files['Practice.java'][1].replace(/        return (?:false|0); \/\/ TODO/g,m=>{n++;return db.draft[n]?.trim()?db.draft[n].split('\n').map(s=>'        '+s).join('\n'):m});
  download(content,'Practice.java')
 }
 function javaLab(){
  let [name,prompt,initial,cases,solution]=papers[d];
- return `<p>${esc(prompt)}</p><div class="pad"><div class="small">课堂 Java 子集 · ${esc(name)}</div>${editor(initial,d,Math.max(6,initial.split('\n').length+1))}<div class="actions">${btn(d===1?'▶ 运行代码':'▶ 运行 '+cases.length+' 个用例','judge()','primary')}${btn('恢复起点','replaceDraft(papers[d][2])')}${d<=7?btn(d===1?'下载 D01.java':'导出手写题文件','exportJava()'):''}</div></div><div id="result" aria-live="polite"></div>${fold('如何在这里写代码？','只写方法里的语句，不用写 class 和方法名。可用 int、boolean、var、四则运算、比较、if / else、return、基础 for 循环、数组访问和示例中的集合方法。\\n课堂按给定输入模拟执行，无法检查所有 Java 类型、作用域、溢出及编译错误。通过后可导出代码，保留原件，在本地 JDK 上复验。D07 在网页中调用预设正确的 quote，本地会使用你写的那个。'.replaceAll('\\n','\n'))}${tip('卡住了，看看一种写法',code(solution)+btn('放入编辑区再试','replaceDraft(papers[d][4])'))}`
+ return `<p>${esc(prompt)}</p><div class="pad"><div class="small">课堂 Java 子集 · ${esc(name)}</div>${editor(initial,d,Math.max(6,initial.split('\n').length+1))}<div class="actions">${btn('▶ 运行 '+cases.length+' 个用例','judge()','primary')}${btn('恢复起点','replaceDraft(papers[d][2])')}${d<=7?btn(d===1?'下载 D01.java':'导出手写题文件','exportJava()'):''}</div></div><div id="result" aria-live="polite"></div>${fold('如何在这里写代码？','只写方法里的语句，不用写 class 和方法名。可用 int、boolean、var、四则运算、比较、if / else、return、基础 for 循环、数组访问和示例中的集合方法。\\n课堂按给定输入模拟执行，无法检查所有 Java 类型、作用域、溢出及编译错误。通过后可导出代码，保留原件，在本地 JDK 上复验。D07 在网页中调用预设正确的 quote，本地会使用你写的那个。'.replaceAll('\\n','\n'))}${tip('卡住了，看看一种写法',code(solution)+btn('放入编辑区再试','replaceDraft(papers[d][4])'))}`
+}
+function invalidateLab(day){
+ if(!papers[day])return;
+ db.criteria['lab'+day]=false;
+ if($('result'))$('result').textContent='代码已改变，请重新运行用例。';
 }
 function judge(){
+ invalidateLab(d);
+ save();
  let result=$('result');
  try{
   let rows=testMini(d,$('editor').value),pass=rows.filter(r=>r.ok).length,bad=rows.find(r=>!r.ok);
-  db.criteria['lab'+d]=pass===rows.length;if(bad)db.miss[d]=true;
-  let tipText=({1:'把加收清洁费放在打印之前。只打印最终的数字，检查乘法和加法的顺序。',2:'逐个比较晚数和 3，看看恰好相等时走哪条分支。',3:'先判断单价、晚数下限和 7 晚上限，再算乘法。',4:'记得保留上一轮的总数，空数组时循环一次也不执行。',5:'检查申请间数必须大于 0，恰好订完也允许。',6:'先用 getOrDefault 过滤库存，再把房型加入 Set。',7:'600 正好达到门槛。无效输入别忘了原样交回 -1。'})[d]||'先看输入中的房型和晚数，再检查折扣单位是分还是元。';
-  result.innerHTML=`<div class="${bad?'wrong':'correct'}"><b>通过 ${pass} / ${rows.length}</b>　${bad?'先看 '+esc(bad.input)+'。'+tipText:'通过所有课堂样例。合上参考，再试着独立写一次。'}</div>`+table(['输入','期望','你的结果','判断'],rows.map(r=>[r.input,r.expected,r.actual,r.ok?'✓ 通过':'需修改']))+
+  db.criteria['lab'+d]=pass===rows.length;
+  if(d===1)db.criteria.priceCases=rows.length;
+  if(bad)db.miss[d]=true;
+  let tipText=({1:'三列输入依次是单价、晚数、清洁费。写出通用的计算规则，再打印变量。换掉清洁费后也应算对。',2:'逐个比较晚数和 3，看看恰好相等时走哪条分支。',3:'先判断单价、晚数下限和 7 晚上限，再算乘法。',4:'记得保留上一轮的总数，空数组时循环一次也不执行。',5:'检查申请间数必须大于 0，恰好订完也允许。',6:'先用 getOrDefault 过滤库存，再把房型加入 Set。',7:'600 正好达到门槛。无效输入别忘了原样交回 -1。'})[d]||'先看输入中的房型和晚数，再检查折扣单位是分还是元。';
+  result.innerHTML=`<div class="${bad?'wrong':'correct'}"><b>通过 ${pass} / ${rows.length}</b>　${bad?'先看 '+esc(bad.input)+'。'+tipText:'通过所有课堂样例。合上参考，再试着独立写一次。'}</div>`+table([d===1?'单价、晚数、清洁费':'输入','期望','你的结果','判断'],rows.map(r=>[r.input,r.expected,r.actual,r.ok?'✓ 通过':'需修改']))+
    ((bad||rows[0]).log.length?tip('追踪'+(bad?'首个失败':'第一个')+'用例的变量',table(['行','变量','写入的值'],(bad||rows[0]).log)):'');
   menu()
  }catch(e){result.innerHTML=`<div class="wrong">${esc(e.message)}<br>若是完整 Java 语法，查看下方支持范围，或用本地 JDK 验证。</div>`}
@@ -680,7 +734,9 @@ function reviewPage(){
  let checklist=d===30?['追踪一个陌生方法，说明写入点','独立手写新规则','覆盖正常、非法、边界和旧需求','用日志和指标定位问题','核对 AI 证据和拒答边界']:['不看答案，能用自己的话解释今天的关键步骤。','已完成今天的任务 · '+targets[d-1],'能独立构造另一个输入，并解释结果为什么会变。'];
  return transferCard()+block('02','再难一点',`<p>${esc(challenge)}</p><textarea id="challenge" placeholder="先写判断和理由，再看解析" aria-label="进阶答案" oninput="db.draft['why'+d]=this.value;save()">${esc(db.draft['why'+d])}</textarea>${fold('核对进阶解析',why.join('\n'))}${i>=0?btn('再做一道同主题盲测 →','selectBlind('+i+')','link'):''}`)+
  block('03',d===30?'独立交付自评':'合上答案，自测三件事',d===30?'<p>独立完成得 2 分，提示后完成得 1 分，暂时不会得 0 分。</p>'+checklist.map((t,i)=>`<div class="taskline"><label for="s${i}">${esc(t)}</label><select id="s${i}" onchange="db.scores[${i}]=+this.value;save();evaluateScore()">${[0,1,2].map(v=>`<option value="${v}" ${v===db.scores[i]?'selected':''}>${v} 分</option>`).join('')}</select></div>`).join('')+'<div id="totalScore" class="reveal"></div>':checklist.map((t,i)=>`<label class="check"><input type="checkbox" ${db.criteria[d+'-'+i]?'checked':''} onchange="db.criteria[d+'-${i}']=this.checked;save()">${esc(t)}</label>`).join(''))+
- block('04','留一条明天能看懂的笔记',`<textarea id="notes" rows="5" oninput="db.notes[d]=this.value;save()" aria-label="课堂笔记" placeholder="起初我以为……&#10;最早猜错在第……行&#10;我改了……，用……输入验证">${esc(db.notes[d])}</textarea><small id="saveFlag"></small><div class="actions"><button id="review" onclick="review()">${db.miss[d]?'已复练，移出错题':'加入错题'}</button><button id="mark" class="primary" onclick="mark()">${db.done[d]?'✓ 已完成 · 撤销':'标记本日完成'}</button></div>`)
+ block('04','留一条明天能看懂的笔记',`<textarea id="notes" rows="5" oninput="db.notes[d]=this.value;save()" aria-label="课堂笔记" placeholder="起初我以为……&#10;最早猜错在第……行&#10;我改了……，用……输入验证">${esc(db.notes[d])}</textarea><small id="saveFlag"></small>
+ <p>跟读预测 · ${db.passed[d]?'答对':'待练习'}　${papers[d]?'动手实验 · '+(labPassed()?'通过':'待验证'):''}</p>
+ <p role="status" id="completionMsg"></p><div class="actions"><button id="review" onclick="review()">${db.miss[d]?'已复练，移出错题':'加入错题'}</button><button id="mark" class="primary" onclick="mark()">${db.done[d]?'✓ 已完成 · 撤销':'标记本日完成'}</button></div>`)
 }
 function evaluateScore(){
  let v=Array.from({length:5},(_,i)=>+db.scores[i]||0),sum=v.reduce((a,b)=>a+b,0);
@@ -696,7 +752,16 @@ function render(keep=false){
  stopSQL();menu();step=0;
  $('page').innerHTML=[lesson,workbench,readingTests,knowledge,recordPage,guide][tab]();
  document.querySelectorAll('.steps button,.nav button').forEach(button=>{if(button.classList.contains('active')||button.classList.contains('on'))button.setAttribute('aria-current','page')});
- if(tab===0)courseBridge(0,d-1);
+ if(tab===0) {
+  db.studyTime=Date.now();
+  save();
+  if(location.protocol!=='about:'){
+   const url=new URL(location.href);
+   url.searchParams.set('day',d);
+   if(url.href!==location.href)try{history.replaceState(null,'',url)}catch{}
+  }
+  courseBridge(0,d-1);
+ }
 if($('finder'))findKnowledge();
  if($('totalScore'))evaluateScore();
  if($('saveFlag'))save();
@@ -713,11 +778,13 @@ function courseBridge(ri,idx){
  const focus=ri?[[0,2],[0,1],[1,2],[0,5],[0,2],[2,2],[2,2]][idx]:[[0,5],[0,3],[0,2],[0,2],[0,1],[0,2],[0,3],[0,0],[0,1],[0,2],[0,4],[0,4],[0,3],[1,2],[0,0],[1,2],[1,2],[1,4],[1,3],[1,2],[1,4],[0,1],[1,0],[0,3],[0,2],[0,1],[3,4],[0,5],[1,2],[1,5]][idx];
  p.innerHTML='<b>放回整条流程</b>　'+via[map]+' · '+spot+'<a href="./index.html#lab/'+map+'/'+focus[0]+'/2/'+focus[1]+'">看流程图</a><p>'+point+'</p>';
  const target=ri?'stack/cache':['start','start','start','stack/vector','start','stack/cache','start','stack/http','stack/release','stack/gateway','stack/mysql','stack/mysql','stack/transaction','stack/transaction','stack/release','stack/cache','stack/queue','ops/logs','ops/grafana','stack/release','ops/case','stack/cdn','stack/http','stack/evals','stack/vector','stack/evals','stack/evals','stack/transaction','stack/release','ops/case'][idx];
- p.insertAdjacentHTML('beforeend','<a href="./index.html#'+target+'">'+(target==='start'?'零基础导学':target.startsWith('ops')?'监控实战':'配套中间件实验')+'</a>'+(target.startsWith('ops')?'':'<a href="./index.html#ops/grafana">查流量与耗时</a>'));
+ p.insertAdjacentHTML('beforeend','<details><summary>配套练习</summary><a href="./index.html#'+target+'">'+(target==='start'?'回到主课':target.startsWith('ops')?'监控实战':'配套中间件实验')+'</a>'+(target.startsWith('ops')?'':'<a href="./index.html#ops/grafana">查流量与耗时</a>')+'</details>');
+ if(idx===15)p.insertAdjacentHTML('beforeend','<p>已经能解释缓存命中和过期？<a href="redis.html?day=1">沿着 GET 进入 Redis 源码课</a></p>');
+ if(idx===18)p.insertAdjacentHTML('beforeend','<p><a href="./index.html#ops/connect">用同一个查价接口实操监控</a></p>');
  $('page').prepend(p);
 }
 const bridgeData=[[[0, "业务层", "把房费算式拆成变量。先用元练乘法，项目里再换成分。"], [0, "业务层", "每个 if 都是一次决定。想想晚数不合法时程序应该在哪里停。"], [0, "接口和业务层", "接口把房型和晚数传给业务方法，等方法算好再拿回一个结果。"], [4, "逐条查资料", "从一堆政策中找匹配项需要遍历。今天先用一组简单的数练习循环。"], [1, "订单对象", "把订单编号、房型和状态放在一个对象里，留意两个变量能否指向同一对象。"], [2, "先找副本", "用键找值，没找到怎么办？先看 Java 集合的例子，再去看 Redis。"], [0, "计价规则", "手算一笔恰好到达门槛的报价，找出代码与规则第一次不一致的地方。"], [0, "请求往返", "只追一个数字。A 房住两晚，谁把 32000 分变成 64000 分？"], [5, "构建验证", "确定修改了哪一版，再用自动测试验证房费。Git 和 Maven 在这里出现。"], [0, "接口", "把地址中的 id 和 nights 对到 Java 方法的两个参数。"], [0, "查价目表", "网页没有报单价。单价从哪一行来？先用 SQL 找到那一行。"], [0, "数据库", "把房型和订单关联起来做统计。先问结果里是否应该出现没被预订的房型。"], [1, "库存", "库存最后一间时，检查和扣减必须一起完成。"], [1, "重试", "同一个编号走两遍，比较两次到底改了几行数据。"], [5, "阅读改动", "练习把酒店里的入口、校验和保存三个位置迁移到陌生项目。"], [2, "缓存", "先在图上比较第一次查和一秒后再查，再去 Redis 第一天读 GET。"], [3, "等待通知", "把订单和通知分开看。没有收到答复就能断定发送失败吗？"], [5, "日志", "记住一个请求编号，先从交织的日志里挑出属于它的几行。"], [5, "指标", "把单条请求放回同一版本的一批请求，观察错误占比。"], [5, "发布", "先用少量请求观察变化，再决定是否继续放量。"], [5, "定位故障", "先用指标找出受影响版本，再用日志调查一条失败请求。"], [0, "浏览器", "对照 URL、返回的 JSON 和页面显示，找出分转成元的那一行。"], [0, "浏览器", "快速切换房型，先发出的响应可能更晚回来。想想应该保留哪一笔报价。"], [4, "回答检查", "先给问题限定范围，规定找不到证据时怎么办。"], [4, "检索", "先找资料再组织回答，留意关键词命中与证据有效之间的差别。"], [4, "工具调用", "查看价格和提交预订是两种权限，不让模型替客人擅自下单。"], [4, "回归测试", "把 B 房错误引用 A 房政策的例子留下，改完再跑一遍。"], [0, "连住优惠", "先确认价钱在哪算，再同步到页面和测试。别让浏览器独自改总价。"], [1, "评审改动", "看改动是否打破库存和重试规则，用一条反例证明。"], [0, "独立交付", "从输入到返回走一遍，指出业务规则、页面展示和测试分别在哪。"]], [[2, "Redis 内部 · GET", "先站在后端看，取不到副本就再查库。现在进入 Redis 内部，看看它如何回复空值。"], [2, "Redis 内部 · 收包", "沿着上节 GET 往前找。程序怎样从一串网络字节里认出命令？"], [2, "Redis 内部 · 字符串", "价格为什么能按数字存，又按字符串取出？今天只读值的部分。"], [2, "Redis 内部 · 写入副本", "没命中时，业务层把查到的价格存回 Redis。留意期限是否保留。"], [2, "Redis 内部 · 定位键", "回到第一次查找，追进字典。先找桶，再比较完整键。"], [2, "Redis 内部 · 过期", "流程图里第 4 秒为何又要查数据库？看 Redis 判断超时的那一行。"], [2, "Redis 内部 · 重启", "模拟 Redis 进程重启。区分恢复缓存和恢复真正的订单数据库，两者不是一回事。"]]];
-const jumpDay=Number(new URLSearchParams(location.search).get('day')); if(Number.isInteger(jumpDay)&&jumpDay>=1&&jumpDay<=30)go(jumpDay-0,0);else render();
+const jumpDay=Number(new URLSearchParams(location.search).get('day')); if(Number.isInteger(jumpDay)&&jumpDay>=1&&jumpDay<=30)go(jumpDay-0);else render();
 
 </script>
 </body></html>

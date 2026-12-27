@@ -12,7 +12,7 @@ const num=(x,d,max)=>Number.isInteger(+x)&&+x>=0&&+x<=max?+x:d;
 function loadRoute(){
  stop();
  const [target,...args]=location.hash.slice(1).split('/');
- view=['library','review','overview','stack','start','ops'].includes(target)?target:'lab';
+ view=['library','review','overview','stack','start','ops','lab'].includes(target)?target:'start';
  const [s,o,n,p]=target==='lab'&&args.length?args:(state.last||[]);
  scene=num(s,0,5);opt=num(o,0,catalog[scene].choices.length-1);nights=scene===0?num(n,2,8):2;pos=num(p,0,24);
  showCode=false; render(args);scrollTo(0,0)
@@ -24,11 +24,12 @@ function locate(s,o=0,n=2,p=0){
 }
 function header(){
  $('lex').innerHTML=icon('book')+'术语手册';
- $('nav').innerHTML=[['start','零基础导学'],['lab','流程课堂'],['overview','全景图'],['stack','中间件'],['ops','监控实战'],['library','课程目录'],['review','我的学习']].map(([u,t])=>`<a href="#${u}" ${view===u?'aria-current="page"':''}>${t}</a>`).join('')
+ const section = ['start','review'].includes(view) ? view : 'library';
+ $('nav').innerHTML=[['start','上课'],['library','课程目录'],['review','我的学习']].map(([u,t])=>`<a href="#${u}" ${section===u?'aria-current="page"':''}>${t}</a>`).join('')
 }
 function render(args=[]){
  header();
- if(view==='start')return starter();
+ if(view==='start')return starter(args[0]);
  if(view==='stack')return openTopics(args[0]);
  if(view==='ops')return setupDesk(args);
  if(view==='overview')return overview();
@@ -41,12 +42,12 @@ function render(args=[]){
  </aside><section class="stage">
  <div class="smallNav"><select aria-label="选择场景" onchange="locate(+this.value)">${catalog.map((l,i)=>`<option ${i===scene?'selected':''} value="${i}">${l.label}</option>`).join('')}</select>${btn(icon('copy')+'学习位置','copyURL()','link')}</div>
  <div class="titleBlock"><div><div class="eyebrow">场景 ${pad(scene+1)} / 06　 ·　 ${lesson.label}</div><h1>${lesson.title}</h1><p>${lesson.sub}</p></div>${btn(icon('copy')+'复制学习位置','copyURL()','copylink')}</div>
- <div class="onramp"><a href="#start">${icon('book')}第一次学？从这里开始</a><a href="#ops/grafana">${icon('pulse')}体验 Grafana 看板</a></div>
+ <div class="onramp"><a href="#start">${icon('book')}回到主课</a><a href="#overview">看系统全景</a></div>
  <div class="board card"><div class="options" id="options"></div><div class="map" id="map"></div>
- <div id="playbar"></div></div>
+ <div id="mobileReceipt"></div><div id="playbar"></div></div>
  <article class="card" id="explain" aria-live="polite"></article>
  ${labLinks()}<section class="card lower" id="recall"></section>
- <section class="card lower"><h2>接下来可以学什么</h2><p>看懂流程后，先选一节最想弄明白的课。</p><div class="related">${[lesson.full,lesson.redis].map((a,k)=>a.map(i=>linkDay(k,i)).join('')).join('')}</div></section>
+ <details class="card lower"><summary>对照两门课的代码</summary><div class="related">${[lesson.full,lesson.redis].map((a,k)=>a.map(i=>linkDay(k,i)).join('')).join('')}</div></details>
  <div class="foot">浏览器教学模拟 · 无真实订单或支付 · <a href="#review">管理本机进度</a></div>
  </section></div>`;
  drawOptions();stepView();recall()
@@ -80,6 +81,7 @@ function stepView(){
  <div class="receipt"><div><small>这一步拿到</small><b>${h(now.input)}</b></div><span aria-hidden="true">→</span><div><small>${end?'最终结果':'这一步交出'}</small><b>${h(now.output)}</b></div></div>
  ${showCode?source(now):''}
  <div class="terms"><small>点词看解释</small>${now.terms.map(t=>btn(t,"dict('"+t+"')",'term')).join('')}</div>`;
+ $('mobileReceipt').innerHTML=$('explain').querySelector('.receipt').outerHTML;
  if(!available)$('explain').insertAdjacentHTML('beforeend','<p>浏览器无法保存进度，可以在我的学习里备份。</p>')
 }
 function source(t){
@@ -117,7 +119,7 @@ function recall(){
  ${answer===undefined?'':`<p class="result ${ok?'correct':'miss'}">${ok?'答对了。':'再试一次。'}${h(q.reason)}</p>`}
  <div class="challenge"><b>再试一次</b>　${h(current.task)}</div>
  <details><summary>用自己的话讲一遍</summary><textarea aria-label="复述笔记" oninput="state['note'+scene]=this.value;save()" maxlength="3000" rows="4" placeholder="谁发出请求？谁做决定？结果怎么回到页面？">${h(state['note'+scene])}</textarea><p>本场景笔记会自动保存在当前浏览器。</p></details>
- <div class="row between">${btn('回到流程','topView()','link')}${scene<5?btn('下一课 · '+catalog[scene+1].label,'locate(scene+1)','primary'):'<a class="primary" href="#library">进入课程目录</a>'}</div>`
+ <div class="row between">${btn('回到流程','topView()','link')}<a class="primary" href="#start">回主课继续练习</a></div>`
 }
 function grade(i){stop();stepView();let k=routeKey();state['guess'+k]=i;state['right'+k]=i===current.recall.correct;save();recall();const row=document.querySelectorAll('.stories button')[scene];if(passed(scene)&&!row.querySelector('.tick'))row.insertAdjacentHTML('beforeend','<b class="tick">✓</b>');if(!passed(scene))row.querySelector('.tick')?.remove()}
 function topView(){scrollTo(0,0)}
@@ -138,11 +140,13 @@ async function copyURL(){
 }
 function linkDay(k,i){return `<a class="day" href="${k?'redis':'full'}.html?day=${i}"><small>${k?'Redis':'全栈'} · 第 ${i} 天</small>${h(allDays[k][i-1])}</a>`}
 function library(){
- $('app').innerHTML=`<div class="inside"><div class="eyebrow">学习路线</div><h1>先走一趟，再读代码</h1><p>第一次来，建议先试“查房价”。每节课开头都能回到对应的流程图。</p>
- <div class="row"><a class="primary" href="#start">七站零基础导学</a><a href="#overview">打开全景图</a></div>${extensions()}
- <div class="related">${catalog.map((l,i)=>btn(icon(l.icon)+l.label,'locate('+i+')')).join('')}</div>${allDays.map((a,k)=>`<section class="card lower"><div class="row between"><h2>${k?'Redis 源码 · 7 天':'AI 全栈 · 30 天'}</h2><a class="primary" href="${k?'redis':'full'}.html">继续课堂</a></div>
+ $('app').innerHTML=`<div class="inside"><h1>课程目录</h1>${walkDirectory()}
+ <details class="card lower"><summary>按业务查流程 · 查价、预订、缓存、通知、问答、发布</summary>
+ <div class="related">${catalog.map((l,i)=>btn(icon(l.icon)+l.label,'locate('+i+')')).join('')}</div><a href="#overview">查看系统全景</a></details>
+ ${extensions()}
+ ${allDays.map((a,k)=>`<details class="card lower"><summary>${k?'Redis 源码 · 7 天':'AI 全栈 · 30 天'}</summary><a class="primary" href="${k?'redis':'full'}.html">继续课堂</a>
  <p>${k?'先学全栈第 16 天的缓存场景，再跟进 Redis 内部。':'从变量开始，到第 8 天再跨文件。网页可做互动题，真正运行 Java 工程需要电脑上的配套项目。'}</p>
- <div class="related">${a.map((_,i)=>linkDay(k,i+1)).join('')}</div></section>`).join('')}</div>`
+ <div class="related">${a.map((_,i)=>linkDay(k,i+1)).join('')}</div></details>`).join('')}</div>`
 }
 function review(){
  $('app').innerHTML=`<div class="inside"><div class="eyebrow">学习记录</div><h1>我的学习</h1><p>在同一个浏览器里自动保存。换手机或电脑前，可用备份带走三部分进度和笔记。</p>

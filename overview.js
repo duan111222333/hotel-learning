@@ -27,6 +27,15 @@ function light(i){
  const [name,lits,tags,title,body,s,o]=variants[i];
  const nodes=[['web','浏览器'],['gate','接口'],['calc','业务逻辑'],['db','数据库'],['cache','Redis'],['queue','消息队列'],['web','通知服务'],['book','政策资料'],['book','Git'],['calc','Maven'],['gate','发布平台'],['web','指标与日志']];
  $('switcher').innerHTML=variants.map(([name],j)=>btn(name,'light('+j+')',i===j?'primary':'')).join('');
- $('paths').innerHTML=['客人眼前的操作','按需参与的组件','开发和运维'].map((label,r)=>`<div class="lane"><b>${label}</b><div class="units">${nodes.slice(4*r,4*r+4).map(([pic,t],j)=>{const k=r*4+j;return `<div class="unit ${lits.includes(k)?'on':''}">${art(pic)}<strong>${t}</strong><small>${tags[k]||''}</small></div>`}).join('')}</div></div>`).join('');
+ const routes=[
+   '网页发去房型和晚数 → 接口转给业务层 → 数据库交回单价 → 业务层算总价 → 网页显示',
+   '网页再次询价 → 业务层先问 Redis → 副本有效，直接计价 → 网页显示',
+   '网页提交 r1 → 业务层检查重复 → 数据库扣减库存并写单 → 网页显示订单状态',
+   '订单确认 → 写入通知待办 → 消息进入队列 → 通知服务发送短信',
+   '网页提问 → 业务层检索政策 → 核对房型与证据 → 网页显示答案',
+   '提交修改 → 自动构建和测试 → 少量用户使用新版 → 查看指标和日志'
+ ];
+ $('paths').innerHTML=`<div class="read">${routes[i]}</div>`+
+   ['前端与后端','按需参与的组件','开发和运维'].map((label,r)=>`<div class="lane"><b>${label}</b><div class="units">${nodes.slice(4*r,4*r+4).map(([pic,t],j)=>{const k=r*4+j;return `<div class="unit ${lits.includes(k)?'on':''}">${art(pic)}<strong>${k===0?'前端网页':t}</strong><small>${tags[k]||''}</small></div>`}).join('')}</div></div>`).join('');
  $('insight').innerHTML=`<h2>${title}</h2><p>${body}</p>${btn('跟着走一遍 · '+name,'locate('+s+','+o+')','primary')}`;
 }

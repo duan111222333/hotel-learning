@@ -208,7 +208,7 @@ nav button{font-size:clamp(11px,3.3vw,13px);padding:10px 2px;flex:1 0 auto}
 }
 </style>
 <style>.hubtop{display:flex;align-items:center;gap:22px;padding:10px max(12px,calc((100% - 1200px)/2));background:#183465}.hubtop a{color:white;font:600 14px/1.6 'Microsoft YaHei',sans-serif;text-decoration:none}.hubtop a:first-child{margin-right:auto}.guideNow{font-size:15px;line-height:1.7;background:#e8f1ff;color:#213c69;border-left:4px solid #5284ee;border-radius:9px;margin:0 0 16px;padding:13px 16px}.guideNow a{color:#1a54ba;display:inline-block;margin-left:9px}.guideNow summary{font-size:15px;cursor:pointer}.guideNow p{margin:8px 0 2px} @media(max-width:600px){.hubtop{gap:13px}.hubtop a{font-size:13px}}</style></head>
-<body><div class="hubtop"><a href="./index.html">住一晚 · 流程课堂</a><a href="./index.html#library">课程目录</a><a href="./index.html#review">我的学习</a></div>
+<body><div class="hubtop"><a href="./index.html">返回主课</a><a href="./index.html#library">课程目录</a><a href="./index.html#review">我的学习</a></div>
 <header><div class="wrap bar">
 <div class="brand"><svg width="45" height="46" viewBox="0 0 46 46" aria-hidden="true"><g stroke="#a6342a" stroke-linejoin="round"><path fill="#c14136" d="M3 28 23 19 43 28v5L23 43 3 33Z"/><path fill="#ed664c" d="M3 28 23 19 43 28 23 38Z"/><path fill="#c14136" d="M3 19 23 10 43 19v5L23 34 3 24Z"/><path fill="#ed664c" d="M3 19 23 10 43 19 23 29Z"/><path fill="#b83830" d="M3 10 23 1 43 10v5L23 25 3 15Z"/><path fill="#fa785d" d="M3 10 23 1 43 10 23 20Z"/></g><path d="m18 7-6 3 6 3m10-6 6 3-6 3m-3-8-4 10" fill="none" stroke="#fff6e9" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg><div><b>读懂 Redis</b><small>七天源码课堂　/　7.2.4</small></div></div>
 <nav id="nav" aria-label="主导航"></nav></div></header>
@@ -233,7 +233,7 @@ const tip=s=>`<div class="callout">${s}</div>`;
 const rootLink='https://github.com/redis/redis/blob/7.2.4/src/';
 const stateKey='redis.sourcelab.724.v1';
 function cleaned(data){
- const out={day:0,stage:{},done:{},notes:{},answers:{},mistakes:{},paths:{},pins:{},first:{},points:{},order:{},reflections:{},written:{},passed:{}};
+ const out={day:0,stage:{},done:{},notes:{},answers:{},mistakes:{},paths:{},pins:{},first:{},points:{},order:{},reflections:{},written:{},passed:{},getLab:{}};
  if(data?.day>=0&&data.day<7&&Number.isInteger(data.day))out.day=data.day;
  for(let k of Object.keys(out))if(k!=='day'){
   for(let [name,v] of Object.entries(data?.[k]||{})){
@@ -242,6 +242,7 @@ function cleaned(data){
    else if(typeof v==='boolean'||typeof v==='string'||Number.isInteger(v))out[k][name]=v
   }
  }
+ if(Number.isFinite(data?.studyTime))out.studyTime=data.studyTime;
  return out
 }
 let db=cleaned(null),storable=true;
@@ -322,6 +323,7 @@ function traceView(){
  db.paths[day]=section+'-'+step;save();
  $('traceBox').innerHTML=`<div class="between"><span class="eyebrow">选择阅读路线</span><small>第 ${step+1} / ${list.length} 步</small></div>${chooser(L.prompt,section,'switchPath')}
  <div class="traceTrack">${list.map((x,i)=>`<button type="button" aria-label="第 ${i+1} 步 ${esc(x.what)}" title="${esc(x.what)}" class="${i===step?'here':i<step?'past':''}" onclick="move(${i-step})">${i+1}</button>`).join('')}</div>
+ ${day===0 && file==='server.h' ? tip('暂停执行路线，查一下 c 里面的两个格子。argv[0] 装 GET，argv[1] 装 hotel:A。下一步回到 t_string.c 第 326 行取第二格。'):''}
  <div class="between"><h2>${esc(what)}</h2><small>第 ${n} 行</small></div>${source(file,n-3,n+3,n)}
  <div class="readNote" aria-live="polite"><b>${esc(state)}</b><p>${esc(why)}</p></div>
  <div class="between"><div class="row">${btn('← 上一步','move(-1)','',step===0)}${step===list.length-1?btn('重新跟读','move(-100)','primary'):btn('跟进下一步 →','move(1)','primary')}</div><div class="row">${btn('看上下文','context('+JSON.stringify(file)+','+n+')','plain')}${btn(db.pins[id]?'★ 已收藏':'☆ 收藏此行','pin()','plain')}</div></div>
@@ -378,15 +380,49 @@ function chooseLab(k){
 }
 function labPage(){
  return box('',`<div class="between"><h2>${['同一个 GET，三种结局','把请求剪成两段','换个值，看看内存','写入前后对照','搬一次，查一次','把时钟停在边界','此刻断电会怎样？'][day]}</h2><span class="tag">交互模拟</span></div><div id="experiment"></div>`)+
- tip('实验方便你停下来预测下一步。选定案例会跳转到相应的真实源码。想自由组合命令，可以去 '+btn('命令实验室','tab(1)','plain')+'。')+handPractice()
+ tip('通过实验对照源码。想自由组合命令，可以去 '+btn('命令实验室','tab(1)','plain')+'。')+handPractice()
+}
+function predictGet(event,k){
+ event.preventDefault();
+ const answers=new FormData(event.currentTarget);
+ const value=answers.get('value');
+ const line=Number(answers.get('line'));
+ const correctValue=['"320"','(nil)','WRONGTYPE'][k];
+ const correctLine=[333,327,330][k];
+ const ok=value===correctValue && line===correctLine;
+ db.getLab[k]=ok;
+ $('getProgress').textContent='已答对 '+[0,1,2].filter(i=>db.getLab[i]).length+' / 3 种情况';
+ save();
+ const why=[
+   '查到的是字符串，通过类型检查，第 333 行把它交给回复函数。',
+   '查找助手已经准备了空回复。第 327 行提前结束，跳过第 333 行。',
+   'LPUSH 创建的是列表。类型检查准备错误回复，第 330 行提前返回。'
+ ][k];
+ $('getAnswer').innerHTML=result(ok,ok?'判断正确。'+why:'再沿着判断读一遍。'+why)+
+   metrics(['客户端收到',correctValue],['命中分支','第 '+correctLine+' 行'],['经过第 333 行',k===0?'是':'否'])+
+   source('t_string.c',326,334,correctLine)+
+   '<div class="row">'+btn(ok?'换个情况再试':'重新预测',ok?'chooseLab('+((k+1)%3)+')':'showLab()')+see(k)+'</div>';
 }
 function showLab(){
  const host=$('experiment'),k=lab[day],L=lesson();
  if(day===0){
-  host.innerHTML='<p>三次请求都一样。只改抽屉里的内容，先猜一下会不会执行 addReplyBulk。</p>'+chooser(L.prompt,k,'chooseLab')+cmd(['SET hotel:A 320','DEL hotel:A','DEL hotel:A\nLPUSH hotel:A 320'][k]+'\nGET hotel:A')+
-  flow(['argv[1] → hotel:A',...[[ 'o 指向字符串','类型通过','addReplyBulk'],['o 为 NULL','助手准备空回复'],['o 指向列表','类型不符','提前退出']][k]])+
-  metrics(['用户看到',['"320"','(nil)','WRONGTYPE'][k]],['getGenericCommand 返回',k===2?'C_ERR':'C_OK'],['经过第 333 行',k===0?'是':'否'])+
-  tip(['查到了对象，而且类型正好是字符串。第 333 行把对象交给回复函数。','助手先准备了空回复。第 327 行只负责结束这次处理。','列表里虽然也有 320，列表对象本身却不是字符串。类型检查会准备错误回复。'][k])+see(k)
+  const setup=['SET hotel:A 320','DEL hotel:A','DEL hotel:A\nLPUSH hotel:A 320'][k];
+  host.innerHTML='<p>GET 要读一个字符串。选择一种情况，先猜客户端收到的内容，再选程序会走到的分支。</p>'+
+    chooser(L.prompt,k,'chooseLab')+cmd(setup+'\nGET hotel:A')+
+    `<form onsubmit="predictGet(event,${k})">
+      <label>客户端会收到什么？
+        <select name="value" required><option value="">先预测回复</option>
+        <option>"320"</option><option>(nil)</option><option>WRONGTYPE</option></select>
+      </label>
+      <label>会走到哪一行？
+        <select name="line" required><option value="">选择执行分支</option>
+        <option value="327">327 · 空结果，提前返回</option>
+        <option value="330">330 · 类型错误，提前返回</option>
+        <option value="333">333 · addReplyBulk 发字符串</option></select>
+      </label>
+      <div class="row"><button class="primary">核对预测和源码</button>
+        <small id="getProgress">已答对 ${[0,1,2].filter(i=>db.getLab[i]).length} / 3 种情况</small></div>
+    </form><div id="getAnswer" aria-live="polite"></div>`
  }
  if(day===1){
   host.innerHTML=`<p>把滑块拉到只差最后一个字节。即使已经看见完整的 hotel:A，解析器还在等什么？</p><label>本次累计收到 <b id="nBytes"></b><input aria-label="收到的字节数" type="range" min="0" max="${wire.length}" value="${k}" oninput="lab[1]=+this.value;showWire()"></label>${chooser(['只到一半','只差 1 字节','全部到齐'],[13,wire.length-1,wire.length].indexOf(k),'cutWire')}<div id="wire"></div>`;
@@ -617,6 +653,7 @@ function paintQ(i){
 function statusQ(){
  let n=score(day),done=!!db.done[day];
  $('qStatus').innerHTML=`<div class="between"><strong>客观题通过 ${n} / 4</strong>${btn(done?'✓ 已完成 · 撤销标记':'标记今天完成','markDay()',done?'accent':'primary',!done&&n<4)}</div><small>${n<4?'答对四道客观题，再完成下面的口述自评，就能为今天打勾。':'口述题请自己对照参考。能脱离提示讲清楚后，再标记完成。'}</small>`;
+ if(done && day===6)$('qStatus').innerHTML+='<p><a href="full.html?day=17">回到全栈第 17 天，继续学订单消息</a></p>';
  if(done)$('qStatus').innerHTML+='<div class="row">'+(day<6?btn('进入第 '+(day+2)+' 天 →','go('+(day+1)+')','primary'):btn('查看七天回顾 →','tab(4)','primary'))+'</div>'
 }
 function markDay(){
@@ -692,7 +729,7 @@ function selectPiece(i){
  $('piece').innerHTML=`<div class="caption">点一点，拆开看　/　0${i+1} · 03</div><div class="pieceBtns">${pieces[day].map(([t],n)=>(day===0&&n===2?'<span>→</span>':'')+btn(esc(t),'selectPiece('+n+')',i===n?'cur':'')).join('')}</div><div class="pieceAnswer" aria-live="polite"><b>${esc(p[1])}</b><div>${esc(p[2])}</div></div>`
 }
 const bridge=[
- ['先读懂“调用”这件事','想象前台把接待单交给同事。函数就是负责某项任务的同事，圆括号里是递给他的材料。getCommand(c) 把 c 交给 getCommand，里面又请 getGenericCommand 帮忙。读到一对花括号，可以先把它圈成这位同事负责的工作范围。','t_string.c',337,339,338],
+ ['先读懂“调用”这件事','第 337 行定义 getCommand，这个函数接收一个叫 c 的客户端指针。第 338 行才执行调用，把同一个 c 交给 getGenericCommand。先圈出花括号里的动作，再跟进去看它如何找价格。','t_string.c',337,339,338],
  ['上一次停在哪？','GET 的入口在第一天就找到了。今天把进度往前倒一点，看系统怎样把网络里的 GET 变成一个能调用的函数。','commands/get.json',6,10,8],
  ['认识一个新字母 o','顺着对象指针 o 找 type，再看 encoding。接下来遇到 o->ptr，先别猜里面放的是什么，回头看编码。','server.h',899,906,901],
  ['在长函数里先抓住入口','本次的键名在 argv[1]，价格在 argv[2]。下面先处理价格，再把它交给真正写入的函数。','t_string.c',302,307,305],
@@ -753,7 +790,16 @@ function render(){
  $('page').innerHTML=[classroom,terminal,srcPage,helpPage,review][viewId]();
  drawNav();
  if(viewId===0)[()=>selectPiece(pieceAt[day]),traceStart,showLab,quizStart][phase]();
- if(viewId===0)courseBridge(1,day);
+ if(viewId===0) {
+  db.studyTime=Date.now();
+  save();
+  if(location.protocol!=='about:'){
+   const url=new URL(location.href);
+   url.searchParams.set('day',day+1);
+   if(url.href!==location.href)try{history.replaceState(null,'',url)}catch{}
+  }
+  courseBridge(1,day);
+ }
 if($('mapDetail'))mapPoint(0);
  if(viewId===1)paintTerminal();
  if(viewId===2)paintSource();
@@ -767,9 +813,9 @@ function courseBridge(ri,idx){
  const focus=ri?[[0,2],[0,1],[1,2],[0,5],[0,2],[2,2],[2,2]][idx]:[[0,5],[0,3],[0,2],[0,2],[0,1],[0,2],[0,3],[0,0],[0,1],[0,2],[0,4],[0,4],[0,3],[1,2],[0,0],[1,2],[1,2],[1,4],[1,3],[1,2],[1,4],[0,1],[1,0],[0,3],[0,2],[0,1],[3,4],[0,5],[1,2],[1,5]][idx];
  p.innerHTML='<b>放回整条流程</b>　'+via[map]+' · '+spot+'<a href="./index.html#lab/'+map+'/'+focus[0]+'/2/'+focus[1]+'">看流程图</a><p>'+point+'</p>';
  const target=ri?'stack/cache':['start','start','start','stack/vector','start','stack/cache','start','stack/http','stack/release','stack/gateway','stack/mysql','stack/mysql','stack/transaction','stack/transaction','stack/release','stack/cache','stack/queue','ops/logs','ops/grafana','stack/release','ops/case','stack/cdn','stack/http','stack/evals','stack/vector','stack/evals','stack/evals','stack/transaction','stack/release','ops/case'][idx];
- p.insertAdjacentHTML('beforeend','<a href="./index.html#'+target+'">'+(target==='start'?'零基础导学':target.startsWith('ops')?'监控实战':'配套中间件实验')+'</a>'+(target.startsWith('ops')?'':'<a href="./index.html#ops/grafana">查流量与耗时</a>'));
+ p.insertAdjacentHTML('beforeend','<details><summary>配套练习</summary><a href="./index.html#'+target+'">'+(target==='start'?'回到主课':target.startsWith('ops')?'监控实战':'配套中间件实验')+'</a>'+(target.startsWith('ops')?'':'<a href="./index.html#ops/grafana">查流量与耗时</a>')+'</details>');
  $('page').prepend(p);
 }
 const bridgeData=[[[0, "业务层", "把房费算式拆成变量。先用元练乘法，项目里再换成分。"], [0, "业务层", "每个 if 都是一次决定。想想晚数不合法时程序应该在哪里停。"], [0, "接口和业务层", "接口把房型和晚数传给业务方法，等方法算好再拿回一个结果。"], [4, "逐条查资料", "从一堆政策中找匹配项需要遍历。今天先用一组简单的数练习循环。"], [1, "订单对象", "把订单编号、房型和状态放在一个对象里，留意两个变量能否指向同一对象。"], [2, "先找副本", "用键找值，没找到怎么办？先看 Java 集合的例子，再去看 Redis。"], [0, "计价规则", "手算一笔恰好到达门槛的报价，找出代码与规则第一次不一致的地方。"], [0, "请求往返", "只追一个数字。A 房住两晚，谁把 32000 分变成 64000 分？"], [5, "构建验证", "确定修改了哪一版，再用自动测试验证房费。Git 和 Maven 在这里出现。"], [0, "接口", "把地址中的 id 和 nights 对到 Java 方法的两个参数。"], [0, "查价目表", "网页没有报单价。单价从哪一行来？先用 SQL 找到那一行。"], [0, "数据库", "把房型和订单关联起来做统计。先问结果里是否应该出现没被预订的房型。"], [1, "库存", "库存最后一间时，检查和扣减必须一起完成。"], [1, "重试", "同一个编号走两遍，比较两次到底改了几行数据。"], [5, "阅读改动", "练习把酒店里的入口、校验和保存三个位置迁移到陌生项目。"], [2, "缓存", "先在图上比较第一次查和一秒后再查，再去 Redis 第一天读 GET。"], [3, "等待通知", "把订单和通知分开看。没有收到答复就能断定发送失败吗？"], [5, "日志", "记住一个请求编号，先从交织的日志里挑出属于它的几行。"], [5, "指标", "把单条请求放回同一版本的一批请求，观察错误占比。"], [5, "发布", "先用少量请求观察变化，再决定是否继续放量。"], [5, "定位故障", "先用指标找出受影响版本，再用日志调查一条失败请求。"], [0, "浏览器", "对照 URL、返回的 JSON 和页面显示，找出分转成元的那一行。"], [0, "浏览器", "快速切换房型，先发出的响应可能更晚回来。想想应该保留哪一笔报价。"], [4, "回答检查", "先给问题限定范围，规定找不到证据时怎么办。"], [4, "检索", "先找资料再组织回答，留意关键词命中与证据有效之间的差别。"], [4, "工具调用", "查看价格和提交预订是两种权限，不让模型替客人擅自下单。"], [4, "回归测试", "把 B 房错误引用 A 房政策的例子留下，改完再跑一遍。"], [0, "连住优惠", "先确认价钱在哪算，再同步到页面和测试。别让浏览器独自改总价。"], [1, "评审改动", "看改动是否打破库存和重试规则，用一条反例证明。"], [0, "独立交付", "从输入到返回走一遍，指出业务规则、页面展示和测试分别在哪。"]], [[2, "Redis 内部 · GET", "先站在后端看，取不到副本就再查库。现在进入 Redis 内部，看看它如何回复空值。"], [2, "Redis 内部 · 收包", "沿着上节 GET 往前找。程序怎样从一串网络字节里认出命令？"], [2, "Redis 内部 · 字符串", "价格为什么能按数字存，又按字符串取出？今天只读值的部分。"], [2, "Redis 内部 · 写入副本", "没命中时，业务层把查到的价格存回 Redis。留意期限是否保留。"], [2, "Redis 内部 · 定位键", "回到第一次查找，追进字典。先找桶，再比较完整键。"], [2, "Redis 内部 · 过期", "流程图里第 4 秒为何又要查数据库？看 Redis 判断超时的那一行。"], [2, "Redis 内部 · 重启", "模拟 Redis 进程重启。区分恢复缓存和恢复真正的订单数据库，两者不是一回事。"]]];
-const jumpDay=Number(new URLSearchParams(location.search).get('day')); if(Number.isInteger(jumpDay)&&jumpDay>=1&&jumpDay<=7)go(jumpDay-1,0);else render();
+const jumpDay=Number(new URLSearchParams(location.search).get('day')); if(Number.isInteger(jumpDay)&&jumpDay>=1&&jumpDay<=7)go(jumpDay-1);else render();
 </script></body></html>

@@ -123,8 +123,7 @@ input[type=range]{min-width:0;padding:2px;cursor:pointer;accent-color:var(--blue
 @media(max-width:680px){
  .opsTabs{gap:6px;justify-content:space-between;flex-wrap:wrap;margin:10px 0 6px}
  .opsTabs a{font-size:14px;padding:6px 0}
- nav{height:auto;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0 4px}nav a{font-size:14px;padding:8px 0}
- nav a:nth-child(5){grid-column:span 2;color:var(--blue);background:#eff4ff;border-radius:8px 8px 0 0}
+ nav{height:auto;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 4px}nav a{font-size:15px;padding:8px 0;justify-content:center}
  .desk p{font-size:15px}
  .onramp{margin:0 0 10px;gap:5px 12px}
  .onramp a{font-size:13px;gap:4px}
@@ -168,3 +167,112 @@ input[type=range]{min-width:0;padding:2px;cursor:pointer;accent-color:var(--blue
  .filters .selector:nth-child(2) select{font-size:13px}
  .clockbar .icon{display:none}
 }
+
+/* One task per page. Keep the input, explanation and result in reading order. */
+.walkthrough { max-width: 760px; margin: 32px auto 64px; }
+.walkPosition, .walkFooter, .walkList a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  color: var(--dim);
+  font-size: 15px;
+}
+.walkPosition strong { color: var(--blue); }
+.walkList a { padding: 12px 0; border-bottom: 1px solid var(--border); color: var(--blue); }
+.walkList small { flex-shrink: 0; }
+.walkMeter { display: flex; gap: 7px; margin: 0 0 12px; }
+.walkMeter a { flex: 1; padding: 9px 0; }
+.walkMeter a::after { content: ''; display: block; height: 5px; border-radius: 4px; background: #dce4f0; }
+.walkMeter a.done::after { background: #29917b; }
+.walkMeter a[aria-current]::after, .walkMeter a:hover::after { background: var(--blue); }
+.walkCard { padding: clamp(20px, 4vw, 36px); box-shadow: 0 12px 34px #122f5607; }
+.walkCard h1 { font-size: clamp(24px, 3vw, 31px); margin: 0 0 18px; }
+.walkCard p { font-size: 17px; line-height: 1.8; }
+.walkCard code:not(.code code), .localLesson code { display: inline; padding: 0; color: #174785; }
+.walkCard summary { color: var(--blue); }
+.roomOffer {
+  display: grid;
+  grid-template-columns: minmax(150px, 46%) 1fr;
+  background: #eff6ff;
+  border-radius: 14px;
+  overflow: hidden;
+  align-items: center;
+  margin: 12px 0 18px;
+}
+.roomOffer > div { padding: 10px 8px 10px 25px; }
+.roomOffer h2 { font-size: 19px; }
+.roomOffer b { color: #174581; font-size: 27px; }
+.roomOffer p { margin: 0; line-height: 1.55; }
+.roomOffer span { color: var(--dim); font-size: 15px; }
+#walkForm { border-top: 1px solid var(--border); margin-top: 20px; padding-top: 7px; }
+#walkForm .primary, #walkResult .primary { min-height: 46px; padding-inline: 24px; margin-top: 10px; }
+#walkFeedback { margin-bottom: 0; }
+.walkField { display: flex; gap: 10px; justify-content: space-between; align-items: center; font-weight: 600; min-height: 61px; }
+.walkField input, .walkField select { width: min(100%, 305px); min-height: 44px; margin: 6px 0; }
+.walkField select { text-overflow: ellipsis; }
+.numberUnit { display: flex; align-items: center; gap: 10px; color: var(--dim); white-space: nowrap; font-weight: 500; }
+.numberUnit input { width: 124px; color: var(--ink); }
+.walkRecap { padding: 17px 21px; margin: 18px 0 8px; border-radius: 14px; background: #edf9f5; }
+.walkRecap > strong { color: var(--mint); }
+.walkRows { margin: 14px 0; padding: 5px 16px; border-radius: 12px; background: #f4f7fb; }
+.walkRows div { display: grid; grid-template-columns: 27% 1fr; padding: 8px 0; gap: 12px; }
+.walkRows div + div { border-top: 1px solid #dce6f1; }
+.walkRows dt { font-size: 15px; color: var(--dim); }
+.walkRows dd { margin: 0; }
+.walkRecap .walkRows, .orderSim .walkRows { background: white; }
+.walkFooter { flex-wrap: wrap; font-size: 14px; margin: 15px 3px; }
+.walkLines { display: grid; background: #152f51; padding: 10px 0; border-radius: 12px; }
+.walkLines button { border: 0; border-radius: 0; background: transparent; color: white; justify-content: flex-start; text-align: left; align-items: baseline; padding: 7px 14px; }
+.walkLines button[aria-pressed=true], .walkLines button:hover:not(:disabled) { background: #284f81; color: white; }
+.walkLines button span { color: #a9caff; min-width: 25px; }
+.walkCard .walkLines button code { color: inherit; overflow-wrap: anywhere; white-space: pre-wrap; min-width: 0; }
+.walkHint { background: #eaf2ff; padding: 13px 16px; margin: 12px 0; border-radius: 12px; min-height: 78px; }
+.orderSim { padding: 15px 18px; border-radius: 14px; margin: 18px 0; background: #eef4fa; }
+.orderSim button { color: #174bb1; }
+.orderSim .walkRows { margin-top: 0; }
+.versionStats { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 7px; margin: 15px 0; }
+.versionStats div { display: grid; gap: 4px; padding: 12px; border-radius: 10px; background: #eef4fc; }
+#mobileReceipt { display: none; }
+@media(max-width: 680px) {
+  .walkthrough { margin: 16px auto 38px; }
+  .walkCard { padding: 18px 15px; border-radius: 15px; }
+  .walkCard p { font-size: 16px; line-height: 1.68; }
+  .walkCard h1 { margin-bottom: 14px; }
+  .walkMeter { margin-bottom: 4px; }
+  .walkField { display: block; margin: 6px 0 2px; min-height: 0; }
+  .walkField select, .walkField input, .numberUnit, #walkForm .primary, #walkResult .primary { width:100%; }
+  .numberUnit input { min-width: 0; }
+  .roomOffer { grid-template-columns: 47% 1fr; margin-bottom: 12px; }
+  .roomOffer .inn { height: 100%; background: #dceefd; }
+  .roomOffer > div { padding: 9px; }
+  .roomOffer h2 { font-size: 15px; }
+  .roomOffer span { font-size: 13px; }
+  .roomOffer b { font-size: 20px; }
+  .walkRecap, .walkRows { padding: 9px 12px; }
+  .walkLines button { padding: 6px 9px; }
+  .walkRows dt { font-size: 14px; }
+  .versionStats div { font-size: 13px; padding: 9px 5px; }
+  #mobileReceipt { display: block; }
+  #mobileReceipt .receipt { margin: 8px 9px 0; padding: 6px 10px; }
+  #explain .receipt, .stage .onramp, .stage .titleBlock p { display: none; }
+  .map { padding-block: 9px; }
+  .node .art { width: 60px; }
+}
+.walkField input[name="formula"] { font-family: Consolas,monospace; }
+@media(max-height:700px) and (max-width:680px) {
+  .walkthrough { margin-top: 10px; }
+  .roomOffer { margin: 0 0 8px; }
+  .roomOffer > div { padding-block: 5px; }
+  .walkCard h1 { margin-bottom: 9px; }
+  #walkForm { margin-top: 10px; padding-top: 0; }
+  #walkForm .primary { margin-top: 4px; }
+}
+
+.evidenceInputs { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(200px,100%),1fr)); gap: 8px; margin: 12px 0; }
+.evidenceInputs label { font-size: 15px; }
+.evidenceInputs input { margin: 4px 0; }
+.evidence button { color: #174bb1; }
+.evidence p { color: var(--mint); }
+.localLesson { margin: 10px 0; }
+#walkForm[hidden], .training[hidden] { display:none; }
