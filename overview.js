@@ -1,8 +1,9 @@
 function overview(){
  $('app').innerHTML=`<div class="inside panorama"><div class="eyebrow">松风小院 · 系统全景</div>
  <h1>把一次入住放回整个系统</h1>
- <p>先看客人要做什么，再找谁负责。选择下方任一条路线，观察这次需要哪些角色。</p>
+ <p>${tutor.intro('overview')}</p>
  <div class="card lower"><div id="switcher"></div><div id="paths"></div><div id="insight"></div></div>
+ ${tutor.guided('overview','看图时')}${tutor.practice('overview')}
  <section class="card lower"><h2>拿到一个新需求，从哪里开始？</h2>
  <p>假设产品同学说“住满三晚，A 房总价减 50 元”。不要急着打开所有文件。每次只带着一个问题去读。</p>
  ${[

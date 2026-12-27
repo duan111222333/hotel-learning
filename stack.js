@@ -37,11 +37,13 @@ function openTopics(id){
  $('app').innerHTML=`<div class="layout topicLayout"><aside class="card stackIndex"><h2>中间件课堂</h2><p>${topics.length} 个主题 · 已答对 <b id="mxScore"></b></p><input type="search" value="${h(topicSearch)}" placeholder="找工具或问题" aria-label="搜索中间件" oninput="topicSearch=this.value;drawTopics()"><div id="topicList"></div></aside>
  <div class="stage"><div class="row mobileTopics"><select aria-label="选一节中间件课" onchange="location.hash='#stack/'+this.value">${sections.map((name,g)=>`<optgroup label="${name}">${topics.filter(t=>t.group===g).map(t=>`<option value="${t.id}" ${t.id===a.id?'selected':''}>${t.tool}</option>`).join('')}</optgroup>`).join('')}</select></div>
  <div class="row between"><div class="eyebrow">${sections[a.group]}　/　${a.tool}</div>${btn(icon('copy')+'复制本课链接','copyURL()','link')}</div><h1>${a.name}</h1>
- <div class="card explainer"><div class="heroMini"><div><h2>${a.question}</h2><p>${a.body}</p></div>${art(['gate','db','queue','book','web','calc'][a.group])}</div>
+ <div class="card explainer"><div class="heroMini"><div><h2>${a.question}</h2><p>${tutor.intro('stack/'+a.id)}</p></div>${art(['gate','db','queue','book','web','calc'][a.group])}</div>
+ ${tutor.more('再看工程里的说法','<p>'+a.body+'</p>')}
  <div class="flowMini">${a.route.split('|').map((s,i)=>'<span><b>'+pad(i+1)+'</b>'+s+'</span>').join('')}</div></div>
  ${blockBox('先猜结果，再拖动试试',`<div class="experiment"><label class="row between" for="adjust"><b>${lab}</b><output id="labValue"></output></label>
  <input id="adjust" type="range" min="${min}" max="${max}" step="${step}" value="${init}" oninput="labAnswer(+this.value)"><div class="row between"><small>${min}</small>${btn('恢复初始值',"$('adjust').value="+init+";labAnswer("+init+")",'link')}<small>${max}</small></div><div id="labAnswer" aria-live="polite"></div></div><small>课堂按给定假设演算，结果不代表真实服务容量。</small>`)}
- ${blockBox('读一小段，找一个判断',preBox(a.code)+'<p>'+a.readTip+'</p><div class="challenge"><b>容易踩的坑　</b>'+a.trap+'</div><div class="row"><a href="#lab/'+a.scene+'/0/2/0">回到业务流程</a><a href="full.html?day='+a.day+'">全栈第 '+a.day+' 天</a>'+resource('查原始资料',a.doc)+(a.go?'<a class="primary" href="'+a.go+'">配套实验</a>':'')+'</div>')}
+ ${blockBox('读一小段，找一个判断',tutor.guided('stack/'+a.id)+preBox(a.code)+'<p>'+a.readTip+'</p><div class="challenge"><b>容易踩的坑　</b>'+a.trap+'</div><div class="row"><a href="#lab/'+a.scene+'/0/2/0">回到业务流程</a><a href="full.html?day='+a.day+'">全栈第 '+a.day+' 天</a>'+resource('查原始资料',a.doc)+(a.go?'<a class="primary" href="'+a.go+'">配套实验</a>':'')+'</div>')}
+ ${tutor.practice('stack/'+a.id)}
  ${a.id==='kafka'?partitionExercise():''}
  ${blockBox('',challenge(a.id,...a.test)+topicNote(a.id,'谁调用它？它慢了会影响哪一步？怎样验证？'))}
  ${next?nextLesson('#stack/'+next.id,'下一节 · '+next.name):nextLesson('#ops/case','综合排障挑战')}

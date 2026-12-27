@@ -19,7 +19,8 @@ const walkLessons = [
         <div><h2>松风小院 · A 房</h2>
         <p>¥ <b>320</b> / 晚</p><span>1 间　入住 2 晚</span></div>
       </div>
-      <p>你看见的网页叫<strong>前端</strong>。它把房型和晚数交给<strong>后端</strong>，由后端去数据库查单价。</p>`;
+      <p>${tutor.intro('start/1')}</p>
+      <p>你操作的网页叫<strong>前端</strong>，负责查价和算账的程序叫<strong>后端</strong>。它去<strong>数据库</strong>翻酒店的价目表，再把总价送回网页。</p>`;
     },
     questions() {
       return walkNumber('客人一共要付多少？','元') +
@@ -41,7 +42,7 @@ const walkLessons = [
     label: '跟读 Java',
     body() {
       return `<p>刚才的两晚在代码里叫 <code>nights</code>，A 房的编号叫 <code>id</code>。网页把它们交给 Java 方法 <code>quote</code>，也就是专门算报价的一小段程序。</p>
-        <p><b>点一行</b>，看它拿到了什么，又把什么交给下一行。</p>
+        <p><b>点一行</b>，看它拿到了什么，又把什么交给下一行。星号 <code>*</code> 就是乘号。</p>
         <div class="walkLines">${[29,30,31,32,33].map(line =>
           `<button type="button" onclick="readQuoteLine(${line},true)" data-line="${line}">
             <span>${line}</span><code>${line===30?'    throw …;':h(snippets.svc[1][line - 1].trim())}</code></button>`
@@ -100,7 +101,7 @@ const walkLessons = [
       return `<p>回到 A 房两晚。每次都查价目表，数据库会很忙。我们给后端加一个步骤，把查过的单价存进 Redis，保留 3 秒。</p>
         ${walkRows([['第一次查','Redis 里没有副本'],['后端查库','拿到单价 32000 分'],['写一份副本','SET price:A 32000 EX 3']])}
         <p><code>SET</code> 存一份数据，<code>price:A</code> 是它的名字，<code>EX 3</code> 让它 3 秒后过期。下次用 <code>GET price:A</code> 取它。</p>
-        ${detail('读懂 GET 的两个参数', preBox('GET price:A\nargv[0]  →  GET\nargv[1]  →  price:A') +
+        ${detail('把 GET 命令拆成两格', preBox('GET price:A\nargv[0]  →  GET\nargv[1]  →  price:A') +
           '<p>Redis 先把命令拆成两个格子。格子从 0 开始数，第 0 格表示做什么，第 1 格表示取哪个键。网页的 GET 把问题交给 Java，Java 再用 Redis 的 GET 取价格。</p>')}`;
     },
     questions() {
@@ -281,6 +282,7 @@ function showWalkResult(index) {
   const link=next<0 ? continueCourse() :
     `<a class="primary" href="${walkRoute(next)}">${label} · ${walkthroughTitles[next]}</a>`;
   $('walkResult').innerHTML=`<div class="walkRecap">${walkLessons[index].recap()}</div>
+    ${tutor.practice('start/'+(index+1))}
     <div class="row between">${link}${btn('重做这一步','retryWalk()','link')}</div>`;
 }
 
@@ -288,7 +290,7 @@ function retryWalk() {
   const form=$('walkForm');
   form.hidden=false;
   form.reset();
-  $('walkResult').innerHTML='';
+  $('walkResult').innerHTML=tutor.practice('start/'+form.dataset.chapter);
   $('walkFeedback').hidden=true;
   form.elements[0].focus();
 }
@@ -350,13 +352,15 @@ function starter(step) {
     <div class="walkMeter">${progress}</div>
     <section class="card walkCard">
       <h1>${walkthroughTitles[index]}</h1>
+      ${index?'<p>'+tutor.intro('start/'+(index+1))+'</p>':''}
       ${lesson.body()}
-      <form id="walkForm" onsubmit="checkWalkthrough(event,${index})" oninput="rememberWalk(this,${index})" ${walkPassed(index)?'hidden':''}>
+      ${tutor.guided('start/'+(index+1),['记两个词','这行怎么读','试着自己走','两个新词','分开记账','读图顺序','找同一笔'][index])}
+      <form id="walkForm" data-chapter="${index+1}" onsubmit="checkWalkthrough(event,${index})" oninput="rememberWalk(this,${index})" ${walkPassed(index)?'hidden':''}>
         ${lesson.questions()}
         <button class="primary">验证我的答案</button>
         <p class="result miss" id="walkFeedback" role="alert" hidden></p>
       </form>
-      <div role="status" id="walkResult"></div>
+      <div id="walkResult">${tutor.practice('start/'+(index+1))}</div>
     </section>
     <div class="walkFooter">
       ${index?`<a href="${walkRoute(index-1)}">← 上一步</a>`:'<span>进度保存在本机浏览器</span>'}

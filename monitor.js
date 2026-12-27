@@ -36,11 +36,14 @@ function drawDesk(useTemplate=false){
  replaceLessonPosition(opsURL());
  const {tab}=desk;
  const row=inDirectory() && resolveLesson('ops/'+modes[tab]);
- const intro=row ? `<p>${h(row.goal)}。</p>` :
+ const intro=row ? '' :
    `<p>从图表发现变化，用查询缩小范围，再拿一条请求核对。以下是 30 分钟的可重复教学数据，和原课发布表是两组独立案例。</p>
     <div class="opsTabs">${opsTabOrder.map(i=>`<a class="${i===tab?'on':''}" href="${opsURL(i)}">${modeText[i]}</a>`).join('')}</div>`;
  $('app').innerHTML=`<div class="desk"><div class="row between"><div><div class="eyebrow">松风小院 · 模拟值班室</div><h1>${row?h(row.title):'流量与排障实战'}</h1></div>${btn(icon('copy')+'复制当前看板','copyURL()','link')}</div>
- ${intro}${tab<4?filterRow():''}<div id="opsBody">${[board,queryPanel,logPanel,alarmPanel,exams,setupMenu][tab](useTemplate)}</div></div>`;
+ ${intro}<p>${tutor.intro('ops/'+modes[tab])}</p>
+ ${tutor.guided('ops/'+modes[tab],'先做这一步')}
+ ${tab<4?filterRow():''}<div id="opsBody">${[board,queryPanel,logPanel,alarmPanel,exams,setupMenu][tab](useTemplate)}</div>
+ ${tutor.practice('ops/'+modes[tab])}</div>`;
  if(tab===1)runMetric();
  if(tab===2)listEvents();
  if(tab===5)paintConnect();

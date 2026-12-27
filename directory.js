@@ -410,7 +410,7 @@ function openDailyLesson(type,n) {
   frame.dataset.day=day;
   if(typeof embeddedCourse!=='undefined') {
     frame.srcdoc=new TextDecoder().decode(Uint8Array.from(atob(embeddedCourse[type]),c=>c.charCodeAt(0)));
-  }else frame.src=type+'.html?reader=5#day='+day;
+  }else frame.src=type+'.html?reader=6#day='+day;
   $('app').replaceChildren(frame);
 }
 

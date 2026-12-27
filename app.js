@@ -54,12 +54,12 @@ function render(args=[]){
  <div class="asideLinks"><h3>配套课堂</h3><a href="full.html">${icon('code')}AI 全栈 <small>30 天</small></a><a href="redis.html">${icon('layers')}Redis 源码 <small>7 天</small></a></div>
  </aside><section class="stage">
  <div class="smallNav"><select aria-label="选择场景" onchange="locate(+this.value)">${catalog.map((l,i)=>`<option ${i===scene?'selected':''} value="${i}">${l.label}</option>`).join('')}</select>${btn(icon('copy')+'学习位置','copyURL()','link')}</div>
- <div class="titleBlock"><div><div class="eyebrow">场景 ${pad(scene+1)} / 06　 ·　 ${lesson.label}</div><h1>${lesson.title}</h1><p>${lesson.sub}</p></div>${btn(icon('copy')+'复制学习位置','copyURL()','copylink')}</div>
+ <div class="titleBlock"><div><div class="eyebrow">场景 ${pad(scene+1)} / 06　 ·　 ${lesson.label}</div><h1>${lesson.title}</h1><p>${tutor.intro('lab/'+scene)}</p></div>${btn(icon('copy')+'复制学习位置','copyURL()','copylink')}</div>
  <div class="onramp"><a href="#start">${icon('book')}回到主课</a><a href="#overview">看系统全景</a></div>
- <div class="board card"><div class="options" id="options"></div><div class="map" id="map"></div>
+ <div class="board card"><div class="options" id="options"></div>${tutor.guided('lab/'+scene,'看图时')}<div class="map" id="map"></div>
  <div id="mobileReceipt"></div><div id="playbar"></div></div>
  <article class="card" id="explain" aria-live="polite"></article>
- ${labLinks()}<section class="card lower" id="recall"></section>
+ ${tutor.practice('lab/'+scene)}${labLinks()}<section class="card lower" id="recall"></section>
  <details class="card lower"><summary>对照两门课的代码</summary><div class="related">${[lesson.full,lesson.redis].map((a,k)=>a.map(i=>linkDay(k,i)).join('')).join('')}</div></details>
  <div class="foot">浏览器教学模拟 · 无真实订单或支付 · <a href="#review">管理本机进度</a></div>
  </section></div>`;
