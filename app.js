@@ -5,26 +5,39 @@ const pad=n=>String(n).padStart(2,'0');
 const key='journey.study.1',keys=[key,'roomStudy.v1','redis.sourcelab.724.v1'];
 function read(k){try{return JSON.parse(localStorage.getItem(k))||{}}catch{return {}}}
 let state=read(key),available=true;
-function save(){try{localStorage.setItem(key,JSON.stringify(state))}catch{available=false}}
+function save(){
+ try{localStorage.setItem(key,JSON.stringify(state))}catch{available=false}
+ if(inDirectory())updateCourseProgress()
+}
 let view='lab',scene=0,opt=0,nights=2,pos=0,current,lesson,timer,showCode=false;
 const routeKey=()=>[scene,opt,nights].join('-'),url=()=>`#lab/${scene}/${opt}/${nights}/${pos}`;
 const num=(x,d,max)=>Number.isInteger(+x)&&+x>=0&&+x<=max?+x:d;
 function loadRoute(){
  stop();
- const [target,...args]=location.hash.slice(1).split('/');
- view=['library','review','overview','stack','start','ops','lab'].includes(target)?target:'start';
+ const route=prepareDirectory(location.hash);
+ if(listOnly() || (inDirectory() && renderedPath===route)){
+  if(!renderedPath){$('app').replaceChildren();view='library'}
+  header();
+  refreshDirectory();
+  return;
+ }
+ $('app').classList.remove('dailyReader');
+ const [target,...args]=route.split('/');
+ view=['review','overview','stack','start','ops','lab','full','redis'].includes(target)?target:'start';
  const [s,o,n,p]=target==='lab'&&args.length?args:(state.last||[]);
  scene=num(s,0,5);opt=num(o,0,catalog[scene].choices.length-1);nights=scene===0?num(n,2,8):2;pos=num(p,0,24);
- showCode=false; render(args);scrollTo(0,0)
+ showCode=false; render(args);topView();
+ refreshDirectory();
 }
 window.addEventListener('hashchange',loadRoute);
 function locate(s,o=0,n=2,p=0){
  const t=`#lab/${s}/${o}/${n}/${p}`;
+ if(inDirectory())return openLesson(t.slice(1));
  if(location.hash===t)loadRoute();else location.hash=t
 }
 function header(){
  $('lex').innerHTML=icon('book')+'术语手册';
- const section = ['start','review'].includes(view) ? view : 'library';
+ const section = inDirectory()?'library':(['start','review'].includes(view) ? view : 'library');
  $('nav').innerHTML=[['start','上课'],['library','课程目录'],['review','我的学习']].map(([u,t])=>`<a href="#${u}" ${section===u?'aria-current="page"':''}>${t}</a>`).join('')
 }
 function render(args=[]){
@@ -33,7 +46,7 @@ function render(args=[]){
  if(view==='stack')return openTopics(args[0]);
  if(view==='ops')return setupDesk(args);
  if(view==='overview')return overview();
- if(view==='library')return library();
+ if(view==='full'||view==='redis')return openDailyLesson(view,args[0]);
  if(view==='review')return review();
  lesson=catalog[scene];current=buildScene(scene,opt,nights);pos=Math.min(pos,current.steps.length-1);
  $('app').innerHTML=`<div class="layout"><aside><div class="sideCard">${inn()}<div class="sideTitle"><b>松风小院</b><small>模拟酒店</small></div>
@@ -64,7 +77,7 @@ function stepView(){
  state.last=[scene,opt,nights,pos];
  if(end)state['seen'+scene]=true;
  save();
- try{if(location.hash!==url())history.replaceState(null,'',url())}catch{}
+ replaceLessonPosition(url());
  const currentNode=now.node,from=prev?.node??currentNode;
  $('map').innerHTML=`<div class="nodes">${lesson.nodes.map(([pic,t,work],i)=>{
   const first=steps.findIndex(k=>k.node===i),used=steps.slice(0,pos).some(k=>k.node===i);
@@ -107,7 +120,7 @@ function toggleCode(){
  if(showCode){
   let excess=$('explain').getBoundingClientRect().bottom-innerHeight+8;
   let room=$('playbar').getBoundingClientRect().top-10;
-  if(excess>0&&room>0)scrollBy({top:Math.min(room,excess),behavior:'smooth'})
+  if(excess>0&&room>0)(inDirectory()?$('app'):window).scrollBy({top:Math.min(room,excess),behavior:'smooth'})
  }
 }
 function toQuiz(){stop();stepView();$('recall').scrollIntoView({block:'start'})}
@@ -122,7 +135,7 @@ function recall(){
  <div class="row between">${btn('回到流程','topView()','link')}<a class="primary" href="#start">回主课继续练习</a></div>`
 }
 function grade(i){stop();stepView();let k=routeKey();state['guess'+k]=i;state['right'+k]=i===current.recall.correct;save();recall();const row=document.querySelectorAll('.stories button')[scene];if(passed(scene)&&!row.querySelector('.tick'))row.insertAdjacentHTML('beforeend','<b class="tick">✓</b>');if(!passed(scene))row.querySelector('.tick')?.remove()}
-function topView(){scrollTo(0,0)}
+function topView(){(inDirectory()?$('app'):window).scrollTo(0,0)}
 function popup(t,html){$('dialog').innerHTML='<div class="row between"><h2>'+h(t)+'</h2>'+btn('关闭',"$('dialog').close()")+'</div>'+html;$('dialog').showModal();$('dialog').scrollTop=0}
 function dict(term){
  if(timer){stop();stepView()}
@@ -132,22 +145,13 @@ function dict(term){
 function listTerms(t){$('termsList').innerHTML=Object.entries(glossary).filter(r=>r.join('').toLowerCase().includes(t.trim().toLowerCase())).map(([k,v])=>'<details><summary>'+h(k)+'</summary><p>'+h(v)+'</p></details>').join('')||'换一个关键词试试。'}
 async function copyURL(){
  if(timer){stop();stepView()}
- const v=location.href.split('#')[0]+(view==='ops'?opsURL():view==='stack'?'#stack/'+topics[selectedTopic].id:url());
+ const v=location.href.split('#')[0]+(inDirectory()?'#library/':'#')+(view==='ops'?opsURL():view==='stack'?'#stack/'+topics[selectedTopic].id:url()).slice(1);
  let msg='把下面的网址复制到另一台设备，打开就能回到这一步。';
  if(location.protocol==='file:')msg='这是离线文件。跨设备请打开网页版，再复制学习位置。';
  else try{await navigator.clipboard.writeText(v);msg='已复制网址。在另一台设备上打开，就会回到这一步。'}catch{}
  popup('继续刚才的步骤','<p>'+msg+'</p><input aria-label="当前位置" readonly onclick="this.select()" value="'+h(v)+'"><p>链接只保留课堂位置和看板筛选条件。手改的查询请另存到笔记。学习记录可在“我的学习”里备份。</p>')
 }
 function linkDay(k,i){return `<a class="day" href="${k?'redis':'full'}.html?day=${i}"><small>${k?'Redis':'全栈'} · 第 ${i} 天</small>${h(allDays[k][i-1])}</a>`}
-function library(){
- $('app').innerHTML=`<div class="inside"><h1>课程目录</h1>${walkDirectory()}
- <details class="card lower"><summary>按业务查流程 · 查价、预订、缓存、通知、问答、发布</summary>
- <div class="related">${catalog.map((l,i)=>btn(icon(l.icon)+l.label,'locate('+i+')')).join('')}</div><a href="#overview">查看系统全景</a></details>
- ${extensions()}
- ${allDays.map((a,k)=>`<details class="card lower"><summary>${k?'Redis 源码 · 7 天':'AI 全栈 · 30 天'}</summary><a class="primary" href="${k?'redis':'full'}.html">继续课堂</a>
- <p>${k?'先学全栈第 16 天的缓存场景，再跟进 Redis 内部。':'从变量开始，到第 8 天再跨文件。网页可做互动题，真正运行 Java 工程需要电脑上的配套项目。'}</p>
- <div class="related">${a.map((_,i)=>linkDay(k,i+1)).join('')}</div></details>`).join('')}</div>`
-}
 function review(){
  $('app').innerHTML=`<div class="inside"><div class="eyebrow">学习记录</div><h1>我的学习</h1><p>在同一个浏览器里自动保存。换手机或电脑前，可用备份带走三部分进度和笔记。</p>
  <div class="totals">${['流程答对','全栈完成','Redis 完成'].map((t,i)=>'<div class="card"><small>'+t+'</small><b>'+(i?Object.values(read(keys[i]).done||{}).filter(Boolean).length:catalog.filter((l,n)=>passed(n)).length)+' / '+[6,30,7][i]+'</b></div>').join('')}</div>
@@ -173,5 +177,5 @@ async function restore(el){
  state=read(key);review();$('message').textContent='进度已导入。'
  }catch{$('message').textContent='导入失败。请检查是否是课堂导出的进度文件，并确保有足够的存储空间。'}finally{el.value=''}
 }
-document.addEventListener('keydown',e=>{if(view!=='lab'||$('dialog').open||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;if(['ArrowRight','ArrowLeft'].includes(e.key)){e.preventDefault();gotoStep(pos+(e.key==='ArrowRight'?1:-1))}});
+document.addEventListener('keydown',e=>{if(view!=='lab'||listOnly()||$('dialog').open||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;if(['ArrowRight','ArrowLeft'].includes(e.key)){e.preventDefault();gotoStep(pos+(e.key==='ArrowRight'?1:-1))}});
 loadRoute();

@@ -23,9 +23,6 @@ function checkTrain(id,k){
  state['answer_'+id]=k;state['check_'+id]=ok;save();$('train'+id).innerHTML=showTraining(id);
  if(view==='stack')drawTopics()
 }
-function extensions(){
- return `<div class="moreLessons"><a href="#stack">${icon('layers')}<span><b>中间件课堂</b><small>从一次请求认识 ${topics.length} 个技术主题</small></span></a><a href="#ops">${icon('pulse')}<span><b>流量与排障实战</b><small>Grafana · PromQL · 日志 · 告警</small></span></a></div>`
-}
 function myExtras(){
  const all=topics.map(t=>[t.id,t.name,'#stack/'+t.id]).concat(opsTests.map(([id,title,route])=>[id,title,'#ops/'+route]));
  const good=all.filter(([id])=>savedPass(id)).length,miss=all.filter(([id])=>state['check_'+id]===false);

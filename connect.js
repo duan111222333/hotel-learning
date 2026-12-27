@@ -41,6 +41,6 @@ function paintConnect(){
     metrics_path: ${path}
     static_configs:
       - targets: ['127.0.0.1:${port}']`);
- try{if(location.hash!==opsURL())history.replaceState(null,'',opsURL())}catch{}
+ replaceLessonPosition(opsURL());
  if(!mask){state['scrape'+fault]=true;save()}
 }

@@ -262,14 +262,6 @@ function renderCount() {
 function walkRoute(i) { return '#start/'+(i+1); }
 function walkPassed(i) { return state['walkPassed'+i]===true; }
 
-function walkDirectory() {
-  return `<section class="card lower"><div class="row between"><h2>跟着一笔查价学全栈</h2>
-    <a class="primary" href="#start">继续主课</a></div>
-    <div class="walkList">${walkthroughTitles.map((title,i)=>
-      `<a href="${walkRoute(i)}"><span>${i+1}. ${title}</span><small>${walkPassed(i)?'已验证':walkLessons[i].label}</small></a>`).join('')}
-    </div></section>`;
-}
-
 function continueCourse() {
   const full=read(keys[1]), redis=read(keys[2]);
   const isRedis=(redis.studyTime||0)>(full.studyTime||0);

@@ -1,4 +1,6 @@
 const icons={
+ search:'M20 20l-5-5 M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0',
+ chevron:'m9 6 6 6-6 6',
  screen:'M3 4h18v13H3z M8 21h8m-4-4v4 M7 8h4m-4 4h7',
  bag:'M3 7h18v13H3z M9 7V4h6v3M7 7v13M17 7v13',
  layers:'m2 7 10-5 10 5-10 5z M2 12l10 5 10-5M2 17l10 5 10-5',

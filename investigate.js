@@ -52,7 +52,7 @@ function runMetric(manual=false){
     controls[0].value=q.m;
     controls[1].value=q.g;
     document.querySelectorAll('.opsTabs a').forEach((a,index)=>a.href=opsURL(opsTabOrder[index]));
-    try{history.replaceState(null,'',opsURL())}catch{}
+    replaceLessonPosition(opsURL());
   }
   const ok=q.m===0&&q.r===0&&q.v===-1&&q.w===5&&q.g==='version';
   out.innerHTML=`<div class="queryLine"><b>${measure[q.m]} · ${timeAt(desk.t)} 之前 ${q.w} 分钟</b><small>${endpoints[q.r]||'所有接口'} · ${vers[q.v]||'所有版本'}</small></div>${rows.map(a=>`<div class="queryStat"><b>${a.label}</b><span>${fmt(a.value)} ${units[q.m]}</span><small>${mathGuide(q.m,a.stat,q.w)}</small></div>`).join('')}`;

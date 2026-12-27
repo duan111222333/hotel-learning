@@ -7,29 +7,37 @@
 <title>住一晚 · 全栈图解课堂</title>
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="academy.css?v=4">
+<link rel="stylesheet" href="directory.css">
 </head>
 <body>
 <header><div class="wrap header">
 <a class="wordmark" href="#start"><svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true"><rect x="1" y="1" width="38" height="38" rx="12" fill="#275be4"/><path d="m7 18 13-10 13 10M11 18v12h18V18" fill="none" stroke="white" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M17 30V20h6v10" fill="#ffc951"/></svg>住一晚<span>全栈图解课堂</span></a>
 <nav id="nav" aria-label="课堂导航"></nav><button id="lex" onclick="dict()">术语手册</button>
 </div></header>
-<main class="wrap" id="app"></main>
+<div id="workspace">
+  <aside id="outline" aria-label="课程目录" hidden></aside>
+  <div id="reading">
+    <div id="lessonNav" hidden></div>
+    <main class="wrap" id="app"></main>
+  </div>
+</div>
 <dialog id="dialog"></dialog>
-<script src="art.js"></script>
+<script src="art.js?v=5"></script>
 <script src="material.js"></script>
 <script src="stories.js"></script>
 <script src="more.js"></script>
 <script src="overview.js?v=4"></script>
 <script src="metrics.js"></script>
-<script src="guide.js?v=4"></script>
+<script src="guide.js?v=5"></script>
 <script src="courses.js"></script>
 <script src="systems.js"></script>
 <script src="observability.js"></script>
 <script src="stack.js?v=4"></script>
-<script src="monitor.js?v=4"></script>
-<script src="investigate.js?v=4"></script>
-<script src="connect.js?v=4"></script>
-<script src="walkthrough.js"></script>
-<script src="app.js?v=4"></script>
+<script src="monitor.js?v=5"></script>
+<script src="investigate.js?v=5"></script>
+<script src="connect.js?v=5"></script>
+<script src="walkthrough.js?v=5"></script>
+<script src="directory.js"></script>
+<script src="app.js?v=5"></script>
 </body>
 </html>
